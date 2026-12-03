@@ -1,0 +1,13 @@
+{
+  "name": "dishaa-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "description": "DISHAA landing page. The 3D scene is built from src/scene.js into assets/scene.min.js.",
+  "scripts": {
+    "build:scene": "esbuild src/scene.js --bundle --minify --format=iife --target=es2019 --outfile=assets/scene.min.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "three": "^0.170.0"
+  }
+}

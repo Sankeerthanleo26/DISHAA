@@ -1,0 +1,422 @@
+// DISHAA landing scene: a procedural 3D plane and 3D clouds, strictly black, white and grey.
+// Built with three.js. No outside assets: every shape here is made from code.
+import {
+  WebGLRenderer, Scene, PerspectiveCamera, Fog, Group, Mesh, Shape, ExtrudeGeometry, LatheGeometry,
+  CapsuleGeometry, ConeGeometry, MeshStandardMaterial, MeshBasicMaterial, HemisphereLight, DirectionalLight,
+  Vector2, Vector3, Matrix4, Quaternion, CurvePath, CubicBezierCurve3, CatmullRomCurve3, CanvasTexture,
+  SpriteMaterial, Sprite, Points, BufferGeometry, BufferAttribute, ShaderMaterial, Color, PlaneGeometry,
+  SRGBColorSpace, MathUtils,
+} from "three";
+
+const stage = document.getElementById("stage");
+const canvas = document.getElementById("scene");
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const FLIGHT_SECONDS = 6.4;
+const REST = new Vector3(0, -0.15, 0);
+
+function rng(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// ---------- renderer, camera, light ----------
+const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" });
+renderer.outputColorSpace = SRGBColorSpace;
+renderer.setClearColor(0xffffff, 0);
+const scene = new Scene();
+scene.fog = new Fog(0xffffff, 13, 46);
+const FOV = 32;
+const camera = new PerspectiveCamera(FOV, 3, 0.1, 100);
+camera.position.set(0, 0, 10);
+
+scene.add(new HemisphereLight(0xffffff, 0x8c8c8c, 1.25));
+const key = new DirectionalLight(0xffffff, 2.6);
+key.position.set(-4, 7, 6);
+scene.add(key);
+const rim = new DirectionalLight(0xdcdcdc, 1.0);
+rim.position.set(5, 2, -6);
+scene.add(rim);
+
+// ---------- plane ----------
+function slab(points, depth, bevel) {
+  const s = new Shape();
+  s.moveTo(points[0][0], points[0][1]);
+  for (let i = 1; i < points.length; i++) s.lineTo(points[i][0], points[i][1]);
+  s.closePath();
+  const g = new ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2 });
+  g.translate(0, 0, -depth / 2);
+  return g;
+}
+
+function buildPlane() {
+  const plane = new Group();
+  const body = new MeshStandardMaterial({ color: 0x141414, roughness: 0.32, metalness: 0.25 });
+  const trim = new MeshStandardMaterial({ color: 0x5a5a5a, roughness: 0.45, metalness: 0.2 });
+
+  // Fuselage: a smooth body of revolution, nose along +x.
+  const profile = [
+    [0.0, -1.36], [0.05, -1.3], [0.12, -1.1], [0.185, -0.75], [0.215, -0.3], [0.22, 0.4],
+    [0.2, 0.85], [0.15, 1.12], [0.08, 1.28], [0.0, 1.34],
+  ].map(([r, y]) => new Vector2(r, y));
+  const fus = new LatheGeometry(profile, 40);
+  fus.rotateZ(-Math.PI / 2);
+  plane.add(new Mesh(fus, body));
+
+  // Cockpit glass: a pale strip on the nose.
+  const glass = new Mesh(new CapsuleGeometry(0.075, 0.2, 4, 10), new MeshStandardMaterial({ color: 0xe8e8e8, roughness: 0.15, metalness: 0.1 }));
+  glass.rotation.z = Math.PI / 2;
+  glass.position.set(0.95, 0.13, 0);
+  glass.scale.set(1, 0.8, 1.25);
+  plane.add(glass);
+
+  // Row of cabin windows, one each side.
+  const wnd = new MeshStandardMaterial({ color: 0xdadada, roughness: 0.2 });
+  for (let i = 0; i < 9; i++) {
+    for (const side of [-1, 1]) {
+      const w = new Mesh(new CapsuleGeometry(0.018, 0.03, 2, 6), wnd);
+      w.position.set(0.55 - i * 0.14, 0.06, side * 0.208);
+      w.scale.set(1, 1, 0.5);
+      plane.add(w);
+    }
+  }
+
+  // Wings: swept slabs lying in the x/z plane. Shape is drawn in (x, y) then turned flat.
+  const wingShape = [[0.45, 0.16], [-0.1, 1.55], [-0.5, 1.55], [-0.62, 1.35], [-0.5, 0.16]];
+  const wingGeo = slab(wingShape, 0.05, 0.012);
+  wingGeo.rotateX(-Math.PI / 2); // shape y becomes world z
+  for (const side of [1, -1]) {
+    const w = new Mesh(wingGeo, body);
+    w.position.set(-0.05, -0.04, 0);
+    w.scale.z = side;
+    plane.add(w);
+    // Winglet tip
+    const tip = new Mesh(slab([[-0.5, 0], [-0.62, 0.18], [-0.74, 0.18], [-0.66, 0]], 0.03, 0.008), trim);
+    tip.position.set(-0.05, -0.04, side * 1.55);
+    tip.rotation.x = 0;
+    plane.add(tip);
+    // Engine under the wing
+    const eng = new Mesh(new CapsuleGeometry(0.1, 0.42, 6, 14), trim);
+    eng.rotation.z = Math.PI / 2;
+    eng.position.set(0.08, -0.2, side * 0.62);
+    plane.add(eng);
+  }
+
+  // Tail: horizontal stabilisers and one upright fin.
+  const stabGeo = slab([[-0.95, 0.12], [-1.2, 0.62], [-1.4, 0.62], [-1.38, 0.12]], 0.035, 0.008);
+  stabGeo.rotateX(-Math.PI / 2);
+  for (const side of [1, -1]) {
+    const s = new Mesh(stabGeo, body);
+    s.position.set(0, 0.02, 0);
+    s.scale.z = side;
+    plane.add(s);
+  }
+  const finGeo = slab([[-0.78, 0.15], [-1.22, 0.78], [-1.42, 0.78], [-1.36, 0.15]], 0.04, 0.01);
+  plane.add(new Mesh(finGeo, body));
+
+  // Exhaust flame at the tail, hidden after landing.
+  const flame = new Group();
+  const outer = new Mesh(new ConeGeometry(0.075, 0.55, 14), new MeshBasicMaterial({ color: 0x8a8a8a, transparent: true, opacity: 0.85 }));
+  const inner = new Mesh(new ConeGeometry(0.04, 0.34, 12), new MeshBasicMaterial({ color: 0x1a1a1a }));
+  for (const c of [outer, inner]) {
+    c.rotation.z = Math.PI / 2; // apex points toward -x
+    c.position.x = -0.28;
+    flame.add(c);
+  }
+  flame.position.x = -1.36;
+  plane.add(flame);
+  plane.userData.flame = flame;
+  return plane;
+}
+
+const plane = buildPlane();
+plane.scale.setScalar(1.15);
+scene.add(plane);
+
+// Soft ground shadow, to give the plane height.
+function radialTexture(stops, size) {
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const g = c.getContext("2d");
+  const grad = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  stops.forEach(([o, a]) => grad.addColorStop(o, "rgba(255,255,255," + a + ")"));
+  g.fillStyle = grad;
+  g.fillRect(0, 0, size, size);
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  return t;
+}
+const shadow = new Mesh(
+  new PlaneGeometry(1, 1),
+  new MeshBasicMaterial({ map: radialTexture([[0, 1], [0.5, 0.45], [1, 0]], 128), color: 0x000000, transparent: true, opacity: 0, depthWrite: false, fog: false })
+);
+shadow.rotation.x = -Math.PI / 2;
+scene.add(shadow);
+
+// ---------- flight path ----------
+function buildPath() {
+  const path = new CurvePath();
+  const top = new Vector3(1.0, 1.95, 0);
+  path.add(new CubicBezierCurve3(new Vector3(17, 9, -26), new Vector3(10, 6, -13), new Vector3(4.6, 1.95, -1.2), top));
+  const loop = [];
+  const center = new Vector3(1.0, 0.95, 0);
+  for (let i = 0; i <= 48; i++) {
+    const th = Math.PI / 2 + (i / 48) * Math.PI * 2;
+    const drift = (i / 48) * -0.4;
+    loop.push(new Vector3(center.x + drift + Math.cos(th) * 1.0, center.y + Math.sin(th) * 1.0, Math.sin((i / 48) * Math.PI) * 0.7));
+  }
+  path.add(new CatmullRomCurve3(loop, false, "centripetal"));
+  const exit = loop[loop.length - 1];
+  path.add(new CubicBezierCurve3(exit, new Vector3(-2.6, exit.y, 0), new Vector3(-6.2, 2.7, 0.2), new Vector3(-4.6, -0.4, 0.7)));
+  path.add(new CubicBezierCurve3(new Vector3(-4.6, -0.4, 0.7), new Vector3(-3.4, -1.2, 1.0), new Vector3(-2.2, REST.y, 0.2), REST));
+  return path;
+}
+const flight = buildPath();
+
+function pointAt(u, out) { return flight.getPointAt(MathUtils.clamp(u, 0, 1), out); }
+function ease(t) {
+  const sm = t * t * t * (t * (t * 6 - 15) + 10);
+  const out = 1 - Math.pow(1 - t, 3);
+  return sm * 0.55 + out * 0.45;
+}
+
+const tmpA = new Vector3(), tmpB = new Vector3(), tangent = new Vector3(), tangent2 = new Vector3();
+const curv = new Vector3(), upv = new Vector3(), rightv = new Vector3(), basis = new Matrix4(), targetQ = new Quaternion();
+
+// Orientation: nose along the path, wings level in a straight line, banked into turns.
+// "Up" is gravity plus the turning acceleration, as for a real aircraft.
+function orient(u, q) {
+  const h = 0.004;
+  pointAt(u - h, tmpA); pointAt(u + h, tmpB);
+  tangent.subVectors(tmpB, tmpA).normalize();
+  pointAt(u - 2 * h, tmpA); pointAt(u, tmpB);
+  const t1 = tangent2.subVectors(tmpB, tmpA).normalize().clone();
+  pointAt(u, tmpA); pointAt(u + 2 * h, tmpB);
+  const t2 = tangent2.subVectors(tmpB, tmpA).normalize();
+  curv.subVectors(t2, t1).multiplyScalar(1 / (2 * h * flight.getLength()));
+  upv.set(0, 1, 0).addScaledVector(curv, 2.3);
+  upv.addScaledVector(tangent, -upv.dot(tangent));
+  if (upv.lengthSq() < 1e-6) upv.set(0, 1, 0);
+  upv.normalize();
+  rightv.crossVectors(tangent, upv).normalize();
+  basis.makeBasis(tangent, upv, rightv);
+  q.setFromRotationMatrix(basis);
+}
+
+// ---------- exhaust trail ----------
+const TRAIL_MAX = 360;
+const TRAIL_LIFE = 1.5;
+const trailPos = new Float32Array(TRAIL_MAX * 3);
+const trailBirth = new Float32Array(TRAIL_MAX).fill(-100);
+const trailGeo = new BufferGeometry();
+trailGeo.setAttribute("position", new BufferAttribute(trailPos, 3));
+trailGeo.setAttribute("aBirth", new BufferAttribute(trailBirth, 1));
+const trailMat = new ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  uniforms: { uTime: { value: 0 }, uK: { value: 600 }, uLife: { value: TRAIL_LIFE } },
+  vertexShader: [
+    "attribute float aBirth; uniform float uTime; uniform float uK; uniform float uLife;",
+    "varying float vA;",
+    "void main(){",
+    "  float age = (uTime - aBirth) / uLife;",
+    "  vA = (age < 0.0 || age > 1.0) ? 0.0 : (1.0 - age) * (1.0 - age) * 0.6;",
+    "  vec4 mv = modelViewMatrix * vec4(position, 1.0);",
+    "  float size = 0.05 + 0.2 * clamp(age, 0.0, 1.0);",
+    "  gl_PointSize = size * uK / max(-mv.z, 0.1);",
+    "  gl_Position = projectionMatrix * mv;",
+    "}",
+  ].join("\n"),
+  fragmentShader: [
+    "varying float vA;",
+    "void main(){",
+    "  float d = length(gl_PointCoord - vec2(0.5));",
+    "  float a = vA * smoothstep(0.5, 0.05, d);",
+    "  if (a < 0.003) discard;",
+    "  gl_FragColor = vec4(vec3(0.12), a);",
+    "}",
+  ].join("\n"),
+});
+const trail = new Points(trailGeo, trailMat);
+trail.frustumCulled = false;
+scene.add(trail);
+let trailHead = 0;
+const lastTail = new Vector3();
+let haveLast = false;
+
+function emit(now, tail, rand) {
+  if (haveLast) {
+    const dist = tail.distanceTo(lastTail);
+    const n = Math.min(10, Math.max(1, Math.ceil(dist / 0.07)));
+    for (let i = 1; i <= n; i++) {
+      const f = i / n;
+      const k = trailHead++ % TRAIL_MAX;
+      trailPos[k * 3] = lastTail.x + (tail.x - lastTail.x) * f + (rand() - 0.5) * 0.04;
+      trailPos[k * 3 + 1] = lastTail.y + (tail.y - lastTail.y) * f + (rand() - 0.5) * 0.04;
+      trailPos[k * 3 + 2] = lastTail.z + (tail.z - lastTail.z) * f + (rand() - 0.5) * 0.04;
+      trailBirth[k] = now - (1 - f) * 0.016;
+    }
+    trailGeo.attributes.position.needsUpdate = true;
+    trailGeo.attributes.aBirth.needsUpdate = true;
+  }
+  lastTail.copy(tail);
+  haveLast = true;
+}
+
+// ---------- clouds ----------
+const puffTex = radialTexture([[0, 1], [0.5, 0.82], [0.78, 0.28], [1, 0]], 128);
+const clouds = [];
+function makeCloud(seed, x, y, z, scale, tone, alpha) {
+  const r = rng(seed);
+  const g = new Group();
+  const n = 9 + Math.floor(r() * 6);
+  for (let i = 0; i < n; i++) {
+    const px = (r() - 0.5) * 3.4 * scale;
+    const py = (r() - 0.5) * 1.0 * scale + Math.max(0, 1 - Math.abs(px) / (1.7 * scale)) * 0.35 * scale;
+    const pz = (r() - 0.5) * 1.6 * scale;
+    const s = (1.0 + r() * 1.3) * scale;
+    // Shaded underside first, then a lighter top puff slightly up and to the left, so each puff reads as a volume.
+    const base = new Sprite(new SpriteMaterial({ map: puffTex, color: new Color(tone), transparent: true, opacity: alpha, depthWrite: false }));
+    base.position.set(px, py, pz);
+    base.scale.set(s, s * 0.85, 1);
+    g.add(base);
+    const hi = new Sprite(new SpriteMaterial({ map: puffTex, color: new Color(Math.min(0xf4f4f4, tone + 0x303030)), transparent: true, opacity: alpha * 0.9, depthWrite: false }));
+    hi.position.set(px - 0.12 * s, py + 0.16 * s, pz + 0.05);
+    hi.scale.set(s * 0.62, s * 0.5, 1);
+    g.add(hi);
+  }
+  g.position.set(x, y, z);
+  g.userData = { speed: 0.04 + (1 - (z + 26) / 30) * 0.05 };
+  scene.add(g);
+  clouds.push(g);
+}
+// far to near; the last one passes in front of the plane, very faint, for depth.
+makeCloud(11, -9, 3.1, -22, 3.0, 0x9a9a9a, 0.211);
+makeCloud(12, 8, 2.6, -20, 3.4, 0x9a9a9a, 0.198);
+makeCloud(13, -2, 4.0, -17, 2.6, 0x858585, 0.186);
+makeCloud(14, 14, -1.6, -15, 2.8, 0x808080, 0.186);
+makeCloud(15, -13, -1.0, -13, 2.4, 0x808080, 0.186);
+makeCloud(16, -5, 3.8, -9, 1.8, 0x7a7a7a, 0.186);
+makeCloud(17, 7.5, 3.0, -7, 1.5, 0x777777, 0.186);
+makeCloud(18, -9, -2.4, -4, 1.3, 0x6f6f6f, 0.161);
+makeCloud(19, 3, -3.4, 2.5, 1.5, 0x6f6f6f, 0.062);
+
+// ---------- sizing, pointer ----------
+let width = 1, height = 1;
+function resize() {
+  const r = stage.getBoundingClientRect();
+  width = Math.max(1, Math.round(r.width));
+  height = Math.max(1, Math.round(r.height));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  renderer.setPixelRatio(dpr);
+  renderer.setSize(width, height, false);
+  camera.aspect = width / height;
+  // Narrow screens: back the camera off so the loop still fits.
+  camera.position.z = 10 * Math.max(1, 1.9 / camera.aspect);
+  camera.updateProjectionMatrix();
+  trailMat.uniforms.uK.value = (height * dpr) / (2 * Math.tan(MathUtils.degToRad(FOV / 2)));
+}
+window.addEventListener("resize", resize);
+resize();
+
+const pointer = new Vector2(0, 0);
+const smooth = new Vector2(0, 0);
+window.addEventListener("pointermove", (e) => {
+  pointer.set((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);
+});
+window.addEventListener("deviceorientation", (e) => {
+  if (e.gamma == null || e.beta == null) return;
+  pointer.set(MathUtils.clamp(e.gamma / 30, -1, 1), MathUtils.clamp((e.beta - 45) / 30, -1, 1));
+});
+
+// ---------- frame ----------
+const quat = new Quaternion();
+const look = new Vector3(0, 0, 0);
+const tailWorld = new Vector3();
+const rand = rng(99);
+let started = null;
+let lastNow = 0;
+let landed = false;
+let landedAt = 0;
+
+function frame(nowMs, still) {
+  const now = nowMs / 1000;
+  if (started === null) started = now;
+  const dt = Math.min(0.05, now - lastNow || 0.016);
+  lastNow = now;
+  const t = still ? FLIGHT_SECONDS + 5 : now - started;
+  const p = MathUtils.clamp(t / FLIGHT_SECONDS, 0, 1);
+  const u = ease(p);
+
+  smooth.lerp(pointer, 1 - Math.pow(0.001, dt));
+  camera.position.x = smooth.x * 0.7;
+  camera.position.y = 0.9 - smooth.y * 0.35;
+  camera.lookAt(look);
+
+  // plane
+  pointAt(u, plane.position);
+  orient(u, targetQ);
+  if (p === 0 || still) quat.copy(targetQ); else quat.slerp(targetQ, 1 - Math.pow(0.0005, dt));
+  plane.quaternion.copy(quat);
+  if (p >= 1) {
+    if (!landed) { landed = true; landedAt = t; }
+    const hover = still ? 0 : t;
+    plane.position.y = REST.y + Math.sin(hover * 1.25) * 0.035;
+    const settle = still ? 1 : MathUtils.clamp((t - landedAt) / 1.2, 0, 1);
+    const ease3 = settle * settle * (3 - 2 * settle);
+    plane.rotateY(-0.55 * ease3 + smooth.x * -0.18);
+    plane.rotateX(0.12 * ease3 + Math.sin(hover * 0.9) * 0.025);
+    plane.rotateZ(0.04 * ease3 + smooth.y * -0.05);
+  }
+
+  // flame and trail: burning while in flight, out once landed
+  const flame = plane.userData.flame;
+  const burn = landed ? Math.max(0, 1 - (t - landedAt) / 0.5) : 1;
+  flame.visible = burn > 0.01;
+  flame.scale.set(burn * (0.85 + Math.random() * 0.35), burn, burn);
+  trailMat.uniforms.uTime.value = now;
+  if (!landed && !still) {
+    tailWorld.set(-1.4 * 1.15, 0, 0);
+    plane.localToWorld(tailWorld);
+    emit(now, tailWorld, rand);
+  }
+
+  // shadow under the plane
+  const alt = Math.max(0.2, plane.position.y + 2.4);
+  shadow.position.set(plane.position.x, -2.4, plane.position.z);
+  shadow.scale.set(3.2 / (1 + alt * 0.12), 1.0 / (1 + alt * 0.1), 1);
+  shadow.material.opacity = MathUtils.clamp(p * 1.4 - 0.4, 0, 1) * 0.16 / (1 + alt * 0.08);
+
+  // clouds drift
+  if (!still) {
+    for (const c of clouds) {
+      c.position.x += c.userData.speed * dt;
+      const bound = 12 + (camera.position.z - c.position.z) * 0.65;
+      if (c.position.x > bound) c.position.x = -bound;
+    }
+  }
+  renderer.render(scene, camera);
+}
+
+function show() {
+  stage.classList.add("ready");
+}
+
+if (reduced) {
+  frame(0, true);
+  show();
+} else {
+  let raf = 0;
+  const loop = (ms) => { frame(ms, false); raf = requestAnimationFrame(loop); };
+  raf = requestAnimationFrame((ms) => { started = null; loop(ms); show(); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) cancelAnimationFrame(raf);
+    else raf = requestAnimationFrame(loop);
+  });
+}

@@ -8,11 +8,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<script>(function(){try{var c=document.createElement("canvas");if(window.WebGLRenderingContext&&(c.getContext("webgl2")||c.getContext("webgl")))document.documentElement.classList.add("has-3d")}catch(e){}})();</script>
+<script>window.addEventListener("error",function(e){if(e.filename&&e.filename.indexOf("scene")>-1)document.documentElement.classList.remove("has-3d")});</script>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <main class="page">
+<div class="stage" id="stage" aria-hidden="true"><canvas id="scene"></canvas></div>
 <svg viewBox="0 0 1440 400" id="hero" class="hero" role="img" aria-label="A black airplane flies in from the top right, loops once and comes to rest in the middle of the page, leaving an exhaust trail that fades after it lands">
 <g id="trail" fill="none" stroke="#000" stroke-linecap="round"><path d="M1500 -60C1300 10 1130 175 900 175C869.6 175 845 199.6 845 230C845 260.4 869.6 285 900 285C930.4 285 955 260.4 955 230C955 199.6 930.4 175 900 175C780 175 600 190 560 270C530 330 590 250 720 250" pathLength="1" stroke-width="1.5" stroke-opacity="0.22" stroke-dasharray="0.22 2" stroke-dashoffset="0.28200000000000003"><animate attributeName="stroke-dashoffset" from="0.282" to="-0.718" dur="5s" begin="0s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines="0.4 0 0.2 1"/></path><path d="M1500 -60C1300 10 1130 175 900 175C869.6 175 845 199.6 845 230C845 260.4 869.6 285 900 285C930.4 285 955 260.4 955 230C955 199.6 930.4 175 900 175C780 175 600 190 560 270C530 330 590 250 720 250" pathLength="1" stroke-width="3" stroke-opacity="0.3" stroke-dasharray="0.15 2" stroke-dashoffset="0.212"><animate attributeName="stroke-dashoffset" from="0.212" to="-0.788" dur="5s" begin="0s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines="0.4 0 0.2 1"/></path><path d="M1500 -60C1300 10 1130 175 900 175C869.6 175 845 199.6 845 230C845 260.4 869.6 285 900 285C930.4 285 955 260.4 955 230C955 199.6 930.4 175 900 175C780 175 600 190 560 270C530 330 590 250 720 250" pathLength="1" stroke-width="5" stroke-opacity="0.42" stroke-dasharray="0.09 2" stroke-dashoffset="0.152"><animate attributeName="stroke-dashoffset" from="0.152" to="-0.848" dur="5s" begin="0s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines="0.4 0 0.2 1"/></path><path d="M1500 -60C1300 10 1130 175 900 175C869.6 175 845 199.6 845 230C845 260.4 869.6 285 900 285C930.4 285 955 260.4 955 230C955 199.6 930.4 175 900 175C780 175 600 190 560 270C530 330 590 250 720 250" pathLength="1" stroke-width="7" stroke-opacity="0.6" stroke-dasharray="0.045 2" stroke-dashoffset="0.107"><animate attributeName="stroke-dashoffset" from="0.107" to="-0.893" dur="5s" begin="0s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines="0.4 0 0.2 1"/></path><animate attributeName="opacity" from="1" to="0" begin="4.6s" dur="0.9s" fill="freeze"/></g>
 <g>
@@ -45,5 +48,6 @@
 </main>
 <script src="config.js"></script>
 <script src="app.js"></script>
+<script src="assets/scene.min.js" defer onerror="document.documentElement.classList.remove('has-3d')"></script>
 </body>
 </html>
