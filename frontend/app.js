@@ -68,39 +68,30 @@
   var thinking = document.getElementById("thinking");
   var pipe = document.getElementById("pipe");
   var pipeOpen = document.getElementById("pipe-open");
-  var stages = document.querySelectorAll("#stages li");
   var askForm = document.getElementById("ask-form");
   var query = document.getElementById("query");
   var wide = window.matchMedia("(min-width: 900px)");
-  var seeded = false, busy = false, intake = -1, activeIdx = -1, pipeTimer;
+  window.DishaaPipeline.init(document.getElementById("diagram"));
+  var seeded = false, busy = false, intake = -1;
   var intakeQs = ["Which country are you from?", "Which country do you want to study in?", "What do you plan to study? (degree level and field)"];
 
   function say(text, who) {
     var p = document.createElement("p");
     p.className = "msg " + who;
     p.textContent = text;
-    msgs.insertBefore(p, thinking);
+    msgs.appendChild(p);
     msgs.scrollTop = msgs.scrollHeight;
     return p;
   }
   function setPipe(open) {
     pipe.hidden = !open;
+    chat.classList.toggle("pipe-closed", !open);
     pipeOpen.setAttribute("aria-expanded", open ? "true" : "false");
   }
-  function runPipe() {
-    clearInterval(pipeTimer);
-    if (reduced) { setActive(-1); return; }
-    pipeTimer = setInterval(function () { setActive((activeIdx + 1) % stages.length); }, busy ? 650 : 1800);
-  }
-  function setActive(i) {
-    activeIdx = i;
-    for (var k = 0; k < stages.length; k++) stages[k].classList.toggle("active", k === i);
-  }
-  function setBusy(b) {
+  function setBusy(b, text) {
     busy = b;
     thinking.hidden = !b;
-    if (b) msgs.scrollTop = msgs.scrollHeight;
-    runPipe();
+    window.DishaaPipeline.setBusy(b, text);
   }
 
   function openChat() {
@@ -109,14 +100,14 @@
     chat.hidden = false;
     if (window.DISHAA_SCENE) window.DISHAA_SCENE.setChat(true);
     setPipe(wide.matches);
-    runPipe();
+    window.DishaaPipeline.start();
     if (!seeded) {
       seeded = true;
       say("Can I ask you a few questions about you?", "bot");
       var chips = document.createElement("div");
       chips.className = "chips";
       chips.innerHTML = '<button class="chip" type="button" data-a="yes">Yes</button><button class="chip" type="button" data-a="no">No</button>';
-      msgs.insertBefore(chips, thinking);
+      msgs.appendChild(chips);
       chips.addEventListener("click", function (e) {
         var b = e.target.closest(".chip");
         if (!b) return;
@@ -131,7 +122,7 @@
     chat.hidden = true;
     content.hidden = false;
     back.hidden = false;
-    clearInterval(pipeTimer);
+    window.DishaaPipeline.stop();
     if (window.DISHAA_SCENE) window.DISHAA_SCENE.setChat(false);
   }
 
@@ -152,10 +143,10 @@
       say("Thanks. Ask me anything about your student pathway.", "bot");
       return;
     }
-    setBusy(true);
+    setBusy(true, text);
     setTimeout(function () {
       setBusy(false);
       say("This is a design draft, so answers are not connected yet.", "bot");
-    }, 3400);
+    }, 6600);
   });
 })();

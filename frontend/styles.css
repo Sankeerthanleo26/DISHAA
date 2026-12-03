@@ -69,12 +69,15 @@ h1 { margin: 0; font-weight: 700; font-size: clamp(32px, 6vw, 46px); line-height
 
 /* ---- Chat screen ---- */
 .content[hidden] { display: none; }
-.chat { position: fixed; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 20px; padding: 16px; }
+.chat { position: fixed; inset: 0; z-index: 3; display: flex; align-items: stretch; justify-content: flex-end; gap: 20px; padding: 20px; }
+.chat.pipe-closed { justify-content: center; }
 .chat[hidden] { display: none; }
 .chat .ib { border: 0; }
-.card { position: relative; width: min(520px, 100%); height: min(720px, 100%); display: flex; flex-direction: column; background: var(--paper); border: 1.5px solid var(--ink); border-radius: 18px; overflow: hidden; animation: auth-in 0.5s ease-out both; }
+.card { position: relative; flex: none; width: clamp(420px, 36vw, 580px); height: 100%; display: flex; flex-direction: column; background: var(--paper); border: 1.5px solid var(--ink); border-radius: 18px; overflow: hidden; animation: auth-in 0.5s ease-out both; }
 .chead { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-bottom: 1.5px solid var(--ink); }
-.chead h2 { margin: 0; font: 700 17px var(--font); letter-spacing: 0.04em; }
+.chead h2 { margin: 0; display: flex; align-items: center; gap: 6px; font: 700 17px var(--font); letter-spacing: 0.04em; }
+.chead .thinking { gap: 0; }
+.chead .thinking svg { width: 68px; height: 23px; }
 .msgs { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 16px 8px; display: flex; flex-direction: column; gap: 12px; }
 .label { margin: 0; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: #6b6b6b; }
 .msg { max-width: 86%; margin: 0; font-size: 16px; line-height: 1.45; white-space: pre-wrap; }
@@ -84,28 +87,60 @@ h1 { margin: 0; font-weight: 700; font-size: clamp(32px, 6vw, 46px); line-height
 .chip { min-width: 84px; height: 40px; border: 1.5px solid var(--ink); border-radius: 10px; background: var(--paper); color: var(--ink); font: 600 15px var(--font); cursor: pointer; }
 .chip:hover, .chip:focus-visible { background: var(--ink); color: var(--paper); }
 .chips[data-done] .chip { opacity: 0.4; pointer-events: none; }
-.chat .thinking { align-self: flex-start; }
 .chat .bar { flex: none; margin: 8px 12px 4px; width: auto; height: 56px; }
 .fine2 { flex: none; margin: 0; padding: 4px 0 10px; text-align: center; font-size: 13px; color: #6b6b6b; }
-.pipe { flex: none; width: 340px; max-height: min(720px, 100%); overflow-y: auto; background: var(--paper); border: 1.5px solid var(--ink); border-radius: 18px; padding: 10px 16px 18px; animation: auth-in 0.5s ease-out both; }
+.pipe { flex: 1; min-width: 0; height: 100%; overflow: auto; display: flex; flex-direction: column; background: var(--paper); border: 1.5px solid var(--ink); border-radius: 18px; padding: 10px 16px 18px; animation: auth-in 0.5s ease-out both; }
 .pipe[hidden] { display: none; }
 .pipe-head { display: flex; align-items: center; justify-content: space-between; }
 .pipe-head h2 { margin: 0; font: 700 17px var(--font); }
 .pipe-sub { margin: 0 0 14px; font-size: 13px; color: #6b6b6b; }
-.stages { list-style: none; margin: 0; padding: 0; }
-.stages li { position: relative; padding-bottom: 18px; }
-.stages li:last-child { padding-bottom: 0; }
-.stages li:not(:last-child)::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 1.5px; height: 18px; background: var(--ink); opacity: 0.35; transition: opacity 0.3s; }
-.stages li.active:not(:last-child)::after { opacity: 1; }
-.node { display: flex; flex-direction: column; gap: 3px; padding: 10px 14px; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); transition: transform 0.3s; }
-.node b { font: 700 15px var(--font); }
-.node i { font: 400 13px var(--font); font-style: normal; opacity: 0.7; }
-.stages li.active .node { background: var(--ink); color: var(--paper); transform: scale(1.02); }
-.stages li.active .node b, .stages li.active .node i { color: var(--paper); opacity: 1; }
-.stages li:last-child .node { border-style: dashed; }
 @media (max-width: 899px) {
   .chat { padding: 10px; }
   .card { width: 100%; height: 100%; border-radius: 16px; }
   .pipe { position: fixed; left: 10px; right: 10px; bottom: 10px; width: auto; max-height: 72vh; z-index: 4; box-shadow: 0 0 0 100vmax rgba(255,255,255,0.55); }
 }
 @media (prefers-reduced-motion: reduce) { .card, .pipe, .back { animation: none; } .node, .stages li::after { transition: none; } }
+
+.pipe { padding-bottom: 14px; }
+.diagram { flex: 1; min-height: 0; display: flex; align-items: center; }
+.diagram svg { display: block; width: 100%; height: auto; max-height: 100%; }
+.diagram text { font-family: var(--font); fill: #000; }
+.diagram .lane { font: 600 12px var(--font); letter-spacing: 0.08em; fill: #6b6b6b; }
+.diagram .bt { font: 700 17px var(--font); }
+.diagram .bs { font: 400 12.5px var(--font); fill: #5a5a5a; }
+.diagram .sm { font: 500 12px var(--font); }
+.diagram .num { font: 500 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+.diagram .qt { font: 500 15px ui-monospace, SFMono-Regular, Menlo, monospace; }
+.diagram .frame { fill: #fff; stroke: #000; stroke-width: 1.5; transition: stroke-width 0.25s, fill 0.25s; }
+.diagram .bx.on .frame { stroke-width: 4; fill: #f1f1f1; }
+.diagram .ar { fill: none; stroke: #000; stroke-width: 1.6; opacity: 0.3; transition: opacity 0.25s; }
+.diagram .ar.on { opacity: 1; stroke-dasharray: 7 5; animation: dash 0.5s linear infinite; }
+@keyframes dash { to { stroke-dashoffset: -12; } }
+.diagram .chunk rect { fill: #efefef; stroke: #000; stroke-width: 1; transition: fill 0.25s; }
+.diagram .chunk path { stroke: #000; stroke-width: 1; }
+.diagram .chunk.hl rect { fill: #000; }
+.diagram .chunk.hl path { stroke: #fff; }
+.diagram .bar { fill: #000; transition: width 0.4s; }
+.diagram .pt { fill: #9a9a9a; transition: r 0.3s, fill 0.3s; }
+.diagram .pt.hi { fill: #000; }
+.diagram .pt.top { fill: #000; r: 5.2; }
+.diagram .tok, .diagram .res, .diagram .cite, .diagram .chk { opacity: 0; transition: opacity 0.3s; }
+.diagram .show { opacity: 1; }
+.diagram .tok rect { fill: #fff; stroke: #000; stroke-width: 1.2; }
+.diagram .tok text { font: 500 11px ui-monospace, SFMono-Regular, Menlo, monospace; }
+.diagram .res rect { fill: #fff; stroke: #000; stroke-width: 1.2; }
+.diagram .cell { fill: #eee; transition: fill 0.18s; }
+.diagram .ol { fill: #000; transition: width 0.45s; }
+.diagram .cite rect { fill: #fff; stroke: #000; stroke-width: 1.2; }
+.diagram .cite text { font: 600 12px var(--font); }
+.diagram .chk rect { fill: #000; }
+.diagram .chk path { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.diagram .caret { fill: #000; animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .diagram .ar.on, .diagram .caret { animation: none; } .diagram * { transition: none !important; } }
+@media (max-width: 899px) {
+  .chat { justify-content: stretch; padding: 10px; }
+  .card { width: 100%; }
+  .pipe { height: auto; max-height: 72vh; overflow-x: auto; }
+  .diagram { min-width: 760px; align-items: flex-start; }
+}
