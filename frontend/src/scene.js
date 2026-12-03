@@ -13,7 +13,7 @@ const stage = document.getElementById("stage");
 const canvas = document.getElementById("scene");
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const FLIGHT_SECONDS = 5.6;
+const FLIGHT_SECONDS = 7.4;
 const REST = new Vector3(0, -0.15, 0);
 // The whole page is the sky now. Lift the flight so the plane rests in the upper third, above the heading.
 const Y_OFF = 1.45;
@@ -248,11 +248,13 @@ function pointAt(u, out) {
   out.y += Y_OFF;
   return out;
 }
+// Unhurried entry, then a long, gentle slowing so the plane settles into place instead of stopping.
 function ease(t) {
   const sm = t * t * (3 - 2 * t);
-  const out = 1 - Math.pow(1 - t, 2.2);
-  return t * 0.35 + sm * 0.2 + out * 0.45;
+  const out = 1 - Math.pow(1 - t, 3);
+  return t * 0.22 + sm * 0.13 + out * 0.65;
 }
+function smooth01(x) { x = MathUtils.clamp(x, 0, 1); return x * x * (3 - 2 * x); }
 
 const tmpA = new Vector3(), tmpB = new Vector3(), tangent = new Vector3(), tangent2 = new Vector3();
 const curv = new Vector3(), upv = new Vector3(), rightv = new Vector3(), basis = new Matrix4(), targetQ = new Quaternion();
@@ -377,12 +379,12 @@ function populateClouds() {
   const aspect = Math.max(0.5, stage.clientWidth / Math.max(1, stage.clientHeight));
   const r = rng(2026);
   const layers = [
-    { z: -26, n: 4, scale: 4.2, tone: 0xa0a0a0, alpha: 0.132 },
-    { z: -19, n: 4, scale: 3.4, tone: 0x969696, alpha: 0.138 },
-    { z: -13, n: 4, scale: 2.7, tone: 0x8a8a8a, alpha: 0.143 },
-    { z: -8, n: 3, scale: 2.1, tone: 0x808080, alpha: 0.143 },
-    { z: -4, n: 2, scale: 1.6, tone: 0x777777, alpha: 0.132 },
-    { z: 3, n: 2, scale: 1.5, tone: 0x707070, alpha: 0.039 },
+    { z: -26, n: 8, scale: 4.2, tone: 0xa0a0a0, alpha: 0.132 },
+    { z: -19, n: 8, scale: 3.4, tone: 0x969696, alpha: 0.138 },
+    { z: -13, n: 8, scale: 2.7, tone: 0x8a8a8a, alpha: 0.143 },
+    { z: -8, n: 6, scale: 2.1, tone: 0x808080, alpha: 0.143 },
+    { z: -4, n: 4, scale: 1.6, tone: 0x777777, alpha: 0.132 },
+    { z: 3, n: 3, scale: 1.5, tone: 0x707070, alpha: 0.039 },
   ];
   let seed = 100;
   for (const L of layers) {
@@ -455,17 +457,16 @@ function frame(nowMs, still) {
   orient(u, targetQ);
   if (p === 0 || still) quat.copy(targetQ); else quat.slerp(targetQ, 1 - Math.pow(0.0005, dt));
   plane.quaternion.copy(quat);
-  if (p >= 1) {
-    if (!landed) { landed = true; landedAt = t; }
-    const hover = still ? 0 : t;
-    plane.position.y = REST.y + Y_OFF + Math.sin(hover * 1.25) * 0.07 + Math.sin(hover * 0.53) * 0.03;
-    plane.position.x = REST.x + Math.sin(hover * 0.4) * 0.12;
-    const settle = still ? 1 : MathUtils.clamp((t - landedAt) / 1.2, 0, 1);
-    const ease3 = settle * settle * (3 - 2 * settle);
-    plane.rotateY(-0.85 * ease3 + smooth.x * -0.18);
-    plane.rotateX(0.26 * ease3 + Math.sin(hover * 0.9) * 0.04);
-    plane.rotateZ(0.04 * ease3 + Math.sin(hover * 0.7) * 0.03 + smooth.y * -0.05);
-  }
+  if (p >= 1 && !landed) { landed = true; landedAt = t; }
+  // Hover and the resting pose fade in over the last stretch of the approach, so there is no snap on landing.
+  const phase = still ? 0 : t - FLIGHT_SECONDS;
+  const hoverAmp = still ? 0 : smooth01((t - FLIGHT_SECONDS * 0.88) / (FLIGHT_SECONDS * 0.12 + 2.5));
+  const pose = still ? 1 : smooth01((p - 0.7) / 0.3);
+  plane.position.y += (Math.sin(phase * 1.25) * 0.07 + Math.sin(phase * 0.53) * 0.03) * hoverAmp;
+  plane.position.x += Math.sin(phase * 0.4) * 0.12 * hoverAmp;
+  plane.rotateY(-0.85 * pose + smooth.x * -0.18 * pose);
+  plane.rotateX(0.26 * pose + Math.sin(phase * 0.9) * 0.04 * hoverAmp);
+  plane.rotateZ(0.04 * pose + Math.sin(phase * 0.7) * 0.03 * hoverAmp + smooth.y * -0.05 * pose);
 
   // flame and trail: burning while in flight, out once landed
   const flame = plane.userData.flame;
