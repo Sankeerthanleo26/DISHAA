@@ -14,6 +14,9 @@ const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const FLIGHT_SECONDS = 5.6;
 const REST = new Vector3(0, -0.15, 0);
+// The whole page is the sky now. Lift the flight so the plane rests in the upper third, above the heading.
+const Y_OFF = 1.45;
+let pathSx = 1;
 
 function rng(seed) {
   let a = seed >>> 0;
@@ -136,7 +139,7 @@ function buildPlane() {
 }
 
 const plane = buildPlane();
-plane.scale.setScalar(1.15);
+plane.scale.setScalar(0.85);
 scene.add(plane);
 
 // Soft ground shadow, to give the plane height.
@@ -157,7 +160,7 @@ const shadow = new Mesh(
   new MeshBasicMaterial({ map: radialTexture([[0, 1], [0.5, 0.45], [1, 0]], 128), color: 0x000000, transparent: true, opacity: 0, depthWrite: false, fog: false })
 );
 shadow.rotation.x = -Math.PI / 2;
-scene.add(shadow);
+// (no ground in an open sky, so the shadow is not added)
 
 // ---------- flight path ----------
 // From the top right, a long clean glide to the left, one wide level turn, then a straight run back to rest.
@@ -174,7 +177,12 @@ function buildPath() {
 }
 const flight = buildPath();
 
-function pointAt(u, out) { return flight.getPointAt(MathUtils.clamp(u, 0, 1), out); }
+function pointAt(u, out) {
+  flight.getPointAt(MathUtils.clamp(u, 0, 1), out);
+  out.x *= pathSx;
+  out.y += Y_OFF;
+  return out;
+}
 function ease(t) {
   const sm = t * t * (3 - 2 * t);
   const out = 1 - Math.pow(1 - t, 2.2);
@@ -204,9 +212,9 @@ function orient(u, q) {
   q.setFromRotationMatrix(basis);
 }
 
-// ---------- exhaust trail ----------
-// Only a short wisp of exhaust right behind the flame (about half a second of life); no long line.
-const TRAIL_MAX = 3600;
+// ---------- wingtip air streaks ----------
+// Thin lines of disturbed air peel off each wingtip and stream back past the plane, like wingtip vortices.
+const TRAIL_MAX = 2600;
 const trailPos = new Float32Array(TRAIL_MAX * 3);
 const trailBirth = new Float32Array(TRAIL_MAX).fill(-100);
 const trailGeo = new BufferGeometry();
@@ -215,16 +223,17 @@ trailGeo.setAttribute("aBirth", new BufferAttribute(trailBirth, 1));
 const trailMat = new ShaderMaterial({
   transparent: true,
   depthWrite: false,
-  uniforms: { uTime: { value: 0 }, uK: { value: 600 }, uSpan: { value: 0.55 }, uFade: { value: 1 } },
+  uniforms: { uTime: { value: 0 }, uK: { value: 600 }, uSpan: { value: 1.35 }, uDrift: { value: 2.4 } },
   vertexShader: [
-    "attribute float aBirth; uniform float uTime; uniform float uK; uniform float uSpan; uniform float uFade;",
+    "attribute float aBirth; uniform float uTime; uniform float uK; uniform float uSpan; uniform float uDrift;",
     "varying float vA;",
     "void main(){",
     "  float age = (uTime - aBirth) / uSpan;",
-    "  vA = (aBirth < 0.0 || age > 1.0) ? 0.0 : (1.0 - age) * 0.38 * uFade;",
-    "  vec4 mv = modelViewMatrix * vec4(position, 1.0);",
-    "  float size = 0.07 + 0.16 * clamp(age, 0.0, 1.0);",
-    "  gl_PointSize = max(size * uK / max(-mv.z, 0.1), 1.0);",
+    "  vA = (aBirth < 0.0 || age > 1.0 || age < 0.0) ? 0.0 : pow(1.0 - age, 1.6) * 0.55;",
+    "  vec3 p = position; p.x -= uDrift * (uTime - aBirth);",
+    "  vec4 mv = modelViewMatrix * vec4(p, 1.0);",
+    "  float size = 0.04 + 0.03 * clamp(age, 0.0, 1.0);",
+    "  gl_PointSize = max(size * uK / max(-mv.z, 0.1), 1.5);",
     "  gl_Position = projectionMatrix * mv;",
     "}",
   ].join("\n"),
@@ -232,9 +241,9 @@ const trailMat = new ShaderMaterial({
     "varying float vA;",
     "void main(){",
     "  float d = length(gl_PointCoord - vec2(0.5));",
-    "  float a = vA * smoothstep(0.5, 0.2, d);",
+    "  float a = vA * smoothstep(0.5, 0.15, d);",
     "  if (a < 0.003) discard;",
-    "  gl_FragColor = vec4(vec3(0.07), a);",
+    "  gl_FragColor = vec4(vec3(0.34), a);",
     "}",
   ].join("\n"),
 });
@@ -242,26 +251,33 @@ const trail = new Points(trailGeo, trailMat);
 trail.frustumCulled = false;
 scene.add(trail);
 let trailHead = 0;
-const lastTail = new Vector3();
-let haveLast = false;
+const emitters = [
+  { local: new Vector3(-0.62, 0.15, 1.58), last: new Vector3(), have: false },
+  { local: new Vector3(-0.62, 0.15, -1.58), last: new Vector3(), have: false },
+];
+const tipWorld = new Vector3();
 
-function emit(now, tail) {
-  if (haveLast) {
-    const dist = tail.distanceTo(lastTail);
-    const n = Math.min(40, Math.max(1, Math.ceil(dist / 0.05)));
-    for (let i = 1; i <= n; i++) {
-      const f = i / n;
-      const k = trailHead++ % TRAIL_MAX;
-      trailPos[k * 3] = lastTail.x + (tail.x - lastTail.x) * f;
-      trailPos[k * 3 + 1] = lastTail.y + (tail.y - lastTail.y) * f;
-      trailPos[k * 3 + 2] = lastTail.z + (tail.z - lastTail.z) * f;
-      trailBirth[k] = now - (1 - f) * 0.016;
-    }
+function emit(now, dt, em) {
+  tipWorld.copy(em.local);
+  plane.localToWorld(tipWorld);
+  // Enough points that the line stays unbroken whether the plane moved far or sat still, at any frame rate.
+  const byDist = tipWorld.distanceTo(em.last) / 0.03;
+  const byTime = (dt * trailMat.uniforms.uDrift.value) / 0.03;
+  const n = em.have ? Math.min(60, Math.max(1, Math.ceil(Math.max(byDist, byTime)))) : 0;
+  for (let i = 1; i <= n; i++) {
+    const f = i / n;
+    const k = trailHead++ % TRAIL_MAX;
+    trailPos[k * 3] = em.last.x + (tipWorld.x - em.last.x) * f;
+    trailPos[k * 3 + 1] = em.last.y + (tipWorld.y - em.last.y) * f;
+    trailPos[k * 3 + 2] = em.last.z + (tipWorld.z - em.last.z) * f;
+    trailBirth[k] = now - (1 - f) * dt;
+  }
+  if (n) {
     trailGeo.attributes.position.needsUpdate = true;
     trailGeo.attributes.aBirth.needsUpdate = true;
   }
-  lastTail.copy(tail);
-  haveLast = true;
+  em.last.copy(tipWorld);
+  em.have = true;
 }
 
 // ---------- clouds ----------
@@ -270,7 +286,7 @@ const clouds = [];
 function makeCloud(seed, x, y, z, scale, tone, alpha) {
   const r = rng(seed);
   const g = new Group();
-  const n = 9 + Math.floor(r() * 6);
+  const n = 7 + Math.floor(r() * 4);
   for (let i = 0; i < n; i++) {
     const px = (r() - 0.5) * 3.4 * scale;
     const py = (r() - 0.5) * 1.0 * scale + Math.max(0, 1 - Math.abs(px) / (1.7 * scale)) * 0.35 * scale;
@@ -287,20 +303,35 @@ function makeCloud(seed, x, y, z, scale, tone, alpha) {
     g.add(hi);
   }
   g.position.set(x, y, z);
-  g.userData = { speed: 0.04 + (1 - (z + 26) / 30) * 0.05 };
+  g.userData = { speed: 0.03 + ((z + 26) / 29) * 0.11 };
   scene.add(g);
   clouds.push(g);
 }
-// far to near; the last one passes in front of the plane, very faint, for depth.
-makeCloud(11, -9, 3.1, -22, 3.0, 0x9a9a9a, 0.211);
-makeCloud(12, 8, 2.6, -20, 3.4, 0x9a9a9a, 0.198);
-makeCloud(13, -2, 4.0, -17, 2.6, 0x858585, 0.186);
-makeCloud(14, 14, -1.6, -15, 2.8, 0x808080, 0.186);
-makeCloud(15, -13, -1.0, -13, 2.4, 0x808080, 0.186);
-makeCloud(16, -5, 3.8, -9, 1.8, 0x7a7a7a, 0.186);
-makeCloud(17, 7.5, 3.0, -7, 1.5, 0x777777, 0.186);
-makeCloud(18, -9, -2.4, -4, 1.3, 0x6f6f6f, 0.161);
-makeCloud(19, 3, -3.4, 2.5, 1.5, 0x6f6f6f, 0.062);
+// Fill the whole sky: several depth layers, placed across the visible area at each depth.
+function populateClouds() {
+  const aspect = Math.max(0.5, stage.clientWidth / Math.max(1, stage.clientHeight));
+  const r = rng(2026);
+  const layers = [
+    { z: -26, n: 4, scale: 4.2, tone: 0xa0a0a0, alpha: 0.132 },
+    { z: -19, n: 4, scale: 3.4, tone: 0x969696, alpha: 0.138 },
+    { z: -13, n: 4, scale: 2.7, tone: 0x8a8a8a, alpha: 0.143 },
+    { z: -8, n: 3, scale: 2.1, tone: 0x808080, alpha: 0.143 },
+    { z: -4, n: 2, scale: 1.6, tone: 0x777777, alpha: 0.132 },
+    { z: 3, n: 2, scale: 1.5, tone: 0x707070, alpha: 0.039 },
+  ];
+  let seed = 100;
+  for (const L of layers) {
+    const halfH = (10 - L.z) * Math.tan(MathUtils.degToRad(FOV / 2));
+    const halfW = halfH * aspect;
+    for (let i = 0; i < L.n; i++) {
+      const col = (i + r() * 0.8) / L.n;
+      const x = (col * 2 - 1) * halfW * 1.15;
+      const y = (r() * 2 - 1) * halfH * 0.95;
+      makeCloud(seed++, x, y, L.z, L.scale * (0.8 + r() * 0.5), L.tone, L.alpha);
+    }
+  }
+}
+populateClouds();
 
 // ---------- sizing, pointer ----------
 let width = 1, height = 1;
@@ -313,7 +344,9 @@ function resize() {
   renderer.setSize(width, height, false);
   camera.aspect = width / height;
   // Narrow screens: back the camera off so the loop still fits.
-  camera.position.z = 10 * Math.max(1, 2.2 / camera.aspect);
+  camera.position.z = 10 * MathUtils.clamp(1.7 / camera.aspect, 1, 2.2);
+  const halfW = (camera.position.z) * Math.tan(MathUtils.degToRad(FOV / 2)) * camera.aspect;
+  pathSx = MathUtils.clamp(halfW / 6.8, 0.4, 1);
   camera.updateProjectionMatrix();
   trailMat.uniforms.uK.value = (height * dpr) / (2 * Math.tan(MathUtils.degToRad(FOV / 2)));
 }
@@ -333,7 +366,6 @@ window.addEventListener("deviceorientation", (e) => {
 // ---------- frame ----------
 const quat = new Quaternion();
 const look = new Vector3(0, 0, 0);
-const tailWorld = new Vector3();
 let started = null;
 let lastNow = 0;
 let landed = false;
@@ -361,7 +393,7 @@ function frame(nowMs, still) {
   if (p >= 1) {
     if (!landed) { landed = true; landedAt = t; }
     const hover = still ? 0 : t;
-    plane.position.y = REST.y + Math.sin(hover * 1.25) * 0.07 + Math.sin(hover * 0.53) * 0.03;
+    plane.position.y = REST.y + Y_OFF + Math.sin(hover * 1.25) * 0.07 + Math.sin(hover * 0.53) * 0.03;
     plane.position.x = REST.x + Math.sin(hover * 0.4) * 0.12;
     const settle = still ? 1 : MathUtils.clamp((t - landedAt) / 1.2, 0, 1);
     const ease3 = settle * settle * (3 - 2 * settle);
@@ -375,12 +407,10 @@ function frame(nowMs, still) {
   const burn = landed ? 0.35 + 0.65 * Math.max(0, 1 - (t - landedAt) / 0.8) : 1;
   flame.scale.set(burn * (0.85 + Math.random() * 0.35), burn, burn);
   trailMat.uniforms.uTime.value = now;
-  if (!landed && !still) {
-    tailWorld.set(-1.4 * 1.15, 0, 0);
-    plane.localToWorld(tailWorld);
-    emit(now, tailWorld);
+  if (!still) {
+    plane.updateMatrixWorld(true);
+    for (const em of emitters) emit(now, dt, em);
   }
-  trailMat.uniforms.uFade.value = still ? 0 : landed ? Math.max(0, 1 - (t - landedAt) / 1.4) : 1;
 
   // shadow under the plane
   const alt = Math.max(0.2, plane.position.y + 2.4);

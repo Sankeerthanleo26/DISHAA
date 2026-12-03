@@ -25,8 +25,13 @@ h1 { margin: 0; font-weight: 700; font-size: clamp(32px, 6vw, 46px); line-height
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .thinking { display: flex; align-items: center; gap: 10px; font-size: 15px; }
 .thinking[hidden] { display: none; }
-.stage { display: none; position: relative; width: 100%; height: clamp(280px, 50vh, 500px); flex: none; }
-.stage canvas { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 80%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 80%, transparent 100%); display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.6s ease; }
+.stage { display: none; position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.stage canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.8s ease; }
 .stage.ready canvas { opacity: 1; }
 .has-3d .stage { display: block; }
 .has-3d .hero { display: none; }
+.has-3d .content { position: relative; z-index: 1; padding-top: clamp(250px, 48vh, 460px); }
+.tiles { margin-top: 28px; display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+.tile { width: 116px; min-height: 104px; padding: 16px 10px 12px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 12px; border: 2px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); text-decoration: none; font: 500 13px/1.25 var(--font); }
+.tile:hover, .tile:focus-visible { background: var(--ink); color: var(--paper); }
+.fine { margin: 18px 0 0; font-size: 12px; color: #6b6b6b; }
