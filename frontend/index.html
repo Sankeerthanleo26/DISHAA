@@ -28,6 +28,16 @@
 <h1>DISHAA</h1>
 <p class="tag">your AI student immigration assistant</p>
 <a class="btn" href="#" id="start">Get started</a>
+<div class="auth" id="auth" hidden>
+<form class="email" id="email-form" novalidate>
+<label for="email" class="sr-only">Email address</label>
+<input id="email" type="email" inputmode="email" autocomplete="email" placeholder="Enter your email" maxlength="254" required>
+<button class="go" type="submit" aria-label="Continue with email"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+</form>
+<p class="or" aria-hidden="true"><span>or</span></p>
+<button class="google" type="button" id="google">Sign in with Google</button>
+<p class="auth-msg" id="auth-msg" role="status" aria-live="polite"></p>
+</div>
 <nav class="tiles" aria-label="More about DISHAA">
 <a class="tile" href="#explore"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span><span class="lbl">Explore</span></a>
 <a class="tile" href="#legal"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.8 9.6a3.4 3.4 0 1 0 0 4.8"/></svg></span><span class="lbl">Copyright<sup>TM</sup></span></a>
