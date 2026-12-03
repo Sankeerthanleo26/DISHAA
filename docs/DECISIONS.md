@@ -400,3 +400,22 @@ Each entry records what we chose, why, what else we considered, and what the cho
 - *Langfuse or a vendor stack:* nicer traces, but another service to run. Langfuse stays a candidate to add later for trace review and eval-case mining (revised 2026-11-26); traces carry raw question text, so Cloud waits for the PII layer or it is self-hosted. A vendor stack is out of proportion to a demo.
 
 **Trade-offs:** Logs can hold personal details until the PII layer exists, so the release gate is binding. Prices for CloudWatch and Bedrock are unverified.
+
+---
+
+## ADR-029: Add sign-in with email or Google (user accounts)
+
+**Decision (accepted 2026-12-03, founder):** After the landing page's Get started button, the user sees two sign-in options and nothing else: **enter your email** or **sign in with Google**. This adds user accounts. It amends the PRD, which said "no user accounts" (Security and privacy). Frontend only so far: the screen exists and the handlers are stubs (frontend/app.js).
+
+**Why:** Founder decision. Accounts give access control, a base for rate limits and abuse control, and a real product flow to show.
+
+**Not decided yet (see docs/DEFERRED.md):**
+- The auth service. Amazon Cognito is the obvious candidate on AWS (verify that it supports Google sign-in and email sign-in the way we need, and its price). Google's own sign-in button replaces the placeholder button, because Google requires its branding.
+- Whether email sign-in means a one-time code, a magic link or a password.
+- Whether a logged question may be tied to an account. The founder said he will work out how to keep privacy, so this stays open and is tracked as a fix-later item.
+
+**Alternatives:**
+- *Sign-in only controls access; questions are never linked to the account:* the lower-risk option, offered and not chosen. It stays possible as the privacy design.
+- *No accounts:* the earlier PRD position.
+
+**Trade-offs:** An email address is personal data. If it can be joined to the raw question text that we log (ADR-028, R19), the log now holds identified immigration questions. A privacy policy, account deletion and a retention rule become launch requirements, and the R19 release gate applies to accounts too.

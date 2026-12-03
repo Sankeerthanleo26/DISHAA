@@ -58,6 +58,7 @@ The user can be from any origin country and heading to any supported destination
 - FR-24: Simple web chat interface with intake, clickable citations and visible "last verified" dates.
 - FR-25: Log each request (retrieved chunk IDs, latency, token usage, guardrail decision) and the **raw question text**. The origin country is not stored as a field and is not joined to a logged request. *Amended 2026-11-21 by the founder: raw text is logged, and the PII layer is deferred (see R19 and the release gate there). Previously: no personal data in logs.*
 - FR-26: Per-IP rate limiting and a hard monthly cost cap.
+- FR-43: After the landing page, the user signs in with an email address or with Google, and no other option is offered. (Added 2026-12-03, ADR-029. Open: auth service, email method, and whether a logged question can be tied to an account; see docs/DEFERRED.md.)
 
 ### 3.6 Freshness (core requirement)
 - FR-27: Scheduled job re-fetches sources and detects changes by cleaned-content hash (see ADR-011).
@@ -83,7 +84,7 @@ The user can be from any origin country and heading to any supported destination
 - **Concurrency:** designed for multiple simultaneous users; load-test to a stated number before release
 - **Latency:** median under 5 seconds, p95 under 12 seconds
 - **Cost:** hard monthly budget with alerts; cost per query tracked
-- **Security and privacy:** HTTPS, no secrets in the repo, no user accounts, no user nationality retained as a field. The raw question text is logged (FR-25, amended 2026-11-21), which can contain personal details, so the R19 release gate applies before any public launch.
+- **Security and privacy:** HTTPS, no secrets in the repo, user accounts through email or Google sign-in (FR-43; amended 2026-12-03, ADR-029; previously "no user accounts"), no user nationality retained as a field. The raw question text is logged (FR-25, amended 2026-11-21), which can contain personal details, so the R19 release gate applies before any public launch.
 - **Maintainability:** per-country source list and pathway graph; adding a country means config, graph and eval questions, not code changes
 
 ## 5. Metrics
