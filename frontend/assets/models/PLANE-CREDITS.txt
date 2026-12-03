@@ -1,0 +1,4 @@
+plane.glb is b738.glb from https://github.com/zuujis-cc0/free-game-assets-aircraft
+Rights holder statement: CC0 1.0 Universal (see LICENSE-plane.txt). Credit optional.
+The pack README says: "Created by Codex for Zuujis" (AI-generated). The licence has NOT been independently verified. Re-check before the repo goes public.
+Used with all materials recoloured to greys in src/scene.js.

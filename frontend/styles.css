@@ -31,7 +31,8 @@ h1 { margin: 0; font-weight: 700; font-size: clamp(32px, 6vw, 46px); line-height
 .has-3d .stage { display: block; }
 .has-3d .hero { display: none; }
 .has-3d .content { position: relative; z-index: 1; padding-top: clamp(250px, 48vh, 460px); }
-.tiles { margin-top: 28px; display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
-.tile { width: 116px; min-height: 104px; padding: 16px 10px 12px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 12px; border: 2px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); text-decoration: none; font: 500 13px/1.25 var(--font); }
+.tiles { margin-top: 20px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.tile { width: 88px; min-height: 68px; padding: 10px 6px 8px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; border: 1.5px solid var(--ink); border-radius: 10px; background: var(--paper); color: var(--ink); text-decoration: none; font: 500 11px/1.2 var(--font); }
+.tile svg { width: 20px; height: 20px; }
 .tile:hover, .tile:focus-visible { background: var(--ink); color: var(--paper); }
-.fine { margin: 18px 0 0; font-size: 12px; color: #6b6b6b; }
+.fine { margin: 14px 0 0; font-size: 11px; color: #6b6b6b; }

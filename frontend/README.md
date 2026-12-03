@@ -13,3 +13,5 @@ Run locally: `python3 -m http.server 8080` inside this folder, then open http://
 Deploy: S3 bucket behind CloudFront (Terraform, not written yet). The CloudFront origin must allow the API origin in CORS.
 
 Not in v0.1: file upload (the add-files button is disabled; see R19) and the voice button falls back to disabled when the browser has no speech recognition.
+
+3D plane model: `assets/models/plane.glb` (CC0, from zuujis-cc0/free-game-assets-aircraft, see `assets/models/PLANE-CREDITS.txt`). The licence has not been independently verified; re-check before the repo goes public. All materials are recoloured to greys in code. If the model fails to load, the procedural plane in `src/scene.js` is used.

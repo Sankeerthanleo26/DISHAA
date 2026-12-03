@@ -5,8 +5,9 @@ import {
   CapsuleGeometry, ConeGeometry, MeshStandardMaterial, MeshBasicMaterial, HemisphereLight, DirectionalLight,
   Vector2, Vector3, Matrix4, Quaternion, CurvePath, CubicBezierCurve3, CatmullRomCurve3, CanvasTexture,
   SpriteMaterial, Sprite, Points, BufferGeometry, BufferAttribute, ShaderMaterial, Color, PlaneGeometry,
-  SRGBColorSpace, MathUtils,
+  SRGBColorSpace, MathUtils, Box3,
 } from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 const stage = document.getElementById("stage");
 const canvas = document.getElementById("scene");
@@ -141,6 +142,70 @@ function buildPlane() {
 const plane = buildPlane();
 plane.scale.setScalar(0.85);
 scene.add(plane);
+
+// A real 3D model (glTF), recoloured to black, white and grey. If it fails to load, the procedural plane above stays.
+// The model's nose points to -z and its wings span x; we turn it so the nose is +x and wings span z, then size it
+// to the same 2.8 units long as the procedural plane so the flame and wingtip emitters line up.
+const MODEL_LENGTH = 3.1;
+function monochrome(hex) {
+  const c = new Color(hex);
+  const l = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b;
+  return l;
+}
+function recolour(root) {
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const list = Array.isArray(o.material) ? o.material : [o.material];
+    const out = list.map((m) => {
+      const l = monochrome(m.color || 0x808080);
+      // light paint becomes black; dark parts (windows, gear) become light grey so they read against the black body; mid greys stay mid.
+      let g;
+      if (l > 0.75) g = 0x161616;
+      else if (l > 0.3) g = 0x6a6a6a;
+      else if (l > 0.1) g = 0xd2d2d2;
+      else g = 0x2e2e2e;
+      return new MeshStandardMaterial({ color: g, roughness: 0.38, metalness: 0.22 });
+    });
+    o.material = Array.isArray(o.material) ? out : out[0];
+  });
+}
+function adoptModel(gltf) {
+  const model = gltf.scene;
+  recolour(model);
+  model.rotation.y = -Math.PI / 2;
+  const holder = new Group();
+  holder.add(model);
+  holder.updateMatrixWorld(true);
+  const box = new Box3().setFromObject(holder);
+  const size = box.getSize(new Vector3());
+  const k = MODEL_LENGTH / size.x;
+  const ctr = box.getCenter(new Vector3());
+  model.scale.setScalar(k);
+  model.position.set(-ctr.x * k, -ctr.y * k, -ctr.z * k);
+  holder.updateMatrixWorld(true);
+  const b2 = new Box3().setFromObject(holder);
+  const span = b2.getSize(new Vector3()).z;
+  // hide the procedural parts, keep the flame
+  const flame = plane.userData.flame;
+  for (const child of [...plane.children]) if (child !== flame) plane.remove(child);
+  plane.add(holder);
+  flame.position.x = b2.min.x - 0.02;
+  flame.position.y = 0.0;
+  plane.userData.flame = flame;
+  // winglet-free airliner: emit from the wing tips
+  emitters[0].local.set(b2.min.x + 0.55, 0.0, span / 2);
+  emitters[1].local.set(b2.min.x + 0.55, 0.0, -span / 2);
+}
+const gltfLoader = new GLTFLoader();
+function onModel(gltf) { try { adoptModel(gltf); } catch (e) { /* keep procedural plane */ } }
+if (window.DISHAA_PLANE_B64) {
+  const bin = atob(window.DISHAA_PLANE_B64);
+  const ab = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) ab[i] = bin.charCodeAt(i);
+  gltfLoader.parse(ab.buffer, "", onModel, function () {});
+} else {
+  gltfLoader.load("assets/models/plane.glb", onModel, undefined, function () {});
+}
 
 // Soft ground shadow, to give the plane height.
 function radialTexture(stops, size) {
@@ -397,8 +462,8 @@ function frame(nowMs, still) {
     plane.position.x = REST.x + Math.sin(hover * 0.4) * 0.12;
     const settle = still ? 1 : MathUtils.clamp((t - landedAt) / 1.2, 0, 1);
     const ease3 = settle * settle * (3 - 2 * settle);
-    plane.rotateY(-0.55 * ease3 + smooth.x * -0.18);
-    plane.rotateX(0.12 * ease3 + Math.sin(hover * 0.9) * 0.04);
+    plane.rotateY(-0.85 * ease3 + smooth.x * -0.18);
+    plane.rotateX(0.26 * ease3 + Math.sin(hover * 0.9) * 0.04);
     plane.rotateZ(0.04 * ease3 + Math.sin(hover * 0.7) * 0.03 + smooth.y * -0.05);
   }
 
