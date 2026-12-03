@@ -460,6 +460,13 @@ function frame(nowMs, still) {
   const bump = Math.sin(t * 1.7) * 0.05 + Math.sin(t * 3.1 + 1.3) * 0.035 + Math.sin(t * 5.3 + 0.4) * 0.018 + Math.sin(t * 0.8 + 2.0) * 0.04;
   plane.position.y += bump * bumpAmp;
   plane.rotateZ((Math.sin(t * 1.1 + 0.7) * 0.012 + Math.sin(t * 2.9) * 0.006) * bumpAmp);
+  // Every 1.5 seconds a gentle lurch: the plane rolls a little to show its body, then eases back to level.
+  const cyc = t / 1.5;
+  const ph = cyc - Math.floor(cyc);
+  const pulse = Math.pow(Math.sin(Math.PI * ph), 2);
+  const strength = 0.8 + 0.4 * Math.abs(Math.sin(Math.floor(cyc) * 12.9898));
+  plane.rotateX(0.2 * strength * pulse * bumpAmp);
+  plane.position.y += Math.sin(Math.PI * ph) * 0.045 * bumpAmp;
 
   // flame and trail: burning while in flight, out once landed
   const flame = plane.userData.flame;

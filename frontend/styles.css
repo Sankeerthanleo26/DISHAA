@@ -31,10 +31,10 @@ h1 { margin: 0; font-weight: 700; font-size: clamp(32px, 6vw, 46px); line-height
 .has-3d .stage { display: block; }
 .has-3d .hero { display: none; }
 .has-3d .content { position: relative; z-index: 1; padding-top: clamp(250px, 48vh, 460px); }
-.tiles { margin-top: 22px; display: flex; gap: 22px; justify-content: center; }
-.tile { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--ink); text-decoration: none; font: 500 12px/1 var(--font); }
-.tile .box { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--ink); border-radius: 10px; background: var(--paper); }
-.tile svg { width: 20px; height: 20px; }
+.tiles { margin-top: 24px; display: flex; gap: 40px; justify-content: center; }
+.tile { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--ink); text-decoration: none; font: 500 11px/1 var(--font); }
+.tile .box { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--ink); border-radius: 10px; background: var(--paper); }
+.tile svg { width: 17px; height: 17px; }
 .tile sup { font-size: 7px; line-height: 0; vertical-align: super; margin-left: 1px; }
 .tile:hover .box, .tile:focus-visible .box { background: var(--ink); color: var(--paper); }
-.fine { margin: 14px 0 0; font-size: 13px; color: #6b6b6b; }
+.fine { position: fixed; left: 0; right: 0; bottom: 10px; z-index: 2; margin: 0; text-align: center; font-size: 13px; color: #6b6b6b; text-shadow: 0 0 6px #fff, 0 0 10px #fff; pointer-events: none; }
