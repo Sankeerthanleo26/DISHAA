@@ -205,7 +205,7 @@ function orient(u, q) {
 }
 
 // ---------- exhaust trail ----------
-// One thin, even line from where the plane entered. It fades out once the plane has landed.
+// Only a short wisp of exhaust right behind the flame (about half a second of life); no long line.
 const TRAIL_MAX = 3600;
 const trailPos = new Float32Array(TRAIL_MAX * 3);
 const trailBirth = new Float32Array(TRAIL_MAX).fill(-100);
@@ -215,16 +215,16 @@ trailGeo.setAttribute("aBirth", new BufferAttribute(trailBirth, 1));
 const trailMat = new ShaderMaterial({
   transparent: true,
   depthWrite: false,
-  uniforms: { uTime: { value: 0 }, uK: { value: 600 }, uSpan: { value: FLIGHT_SECONDS }, uFade: { value: 1 } },
+  uniforms: { uTime: { value: 0 }, uK: { value: 600 }, uSpan: { value: 0.55 }, uFade: { value: 1 } },
   vertexShader: [
     "attribute float aBirth; uniform float uTime; uniform float uK; uniform float uSpan; uniform float uFade;",
     "varying float vA;",
     "void main(){",
-    "  float age = clamp((uTime - aBirth) / uSpan, 0.0, 1.0);",
-    "  vA = (aBirth < 0.0) ? 0.0 : (0.85 - 0.6 * age) * uFade;",
+    "  float age = (uTime - aBirth) / uSpan;",
+    "  vA = (aBirth < 0.0 || age > 1.0) ? 0.0 : (1.0 - age) * 0.38 * uFade;",
     "  vec4 mv = modelViewMatrix * vec4(position, 1.0);",
-    "  float size = 0.05 - 0.02 * age;",
-    "  gl_PointSize = max(size * uK / max(-mv.z, 0.1), 1.6);",
+    "  float size = 0.07 + 0.16 * clamp(age, 0.0, 1.0);",
+    "  gl_PointSize = max(size * uK / max(-mv.z, 0.1), 1.0);",
     "  gl_Position = projectionMatrix * mv;",
     "}",
   ].join("\n"),
@@ -248,7 +248,7 @@ let haveLast = false;
 function emit(now, tail) {
   if (haveLast) {
     const dist = tail.distanceTo(lastTail);
-    const n = Math.min(40, Math.max(1, Math.ceil(dist / 0.03)));
+    const n = Math.min(40, Math.max(1, Math.ceil(dist / 0.05)));
     for (let i = 1; i <= n; i++) {
       const f = i / n;
       const k = trailHead++ % TRAIL_MAX;
