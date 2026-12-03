@@ -34,7 +34,7 @@ Context: the 3D landing page is finalized for looks. It loads about 600 KB of Ja
 - [ ] **Satoshi font:** the site uses DM Sans as a stand-in. Add Satoshi files if the founder gets them.
 - [ ] **Frontend hosting** (S3 plus CloudFront, Terraform) is not yet a recorded decision.
 - [ ] The **design canvas artifact** (Main.dc.html) still shows an early version of the landing page. The repo's frontend folder is the current design.
-- [ ] The **thinking-plane** loading indicator (frontend/components/thinking-plane.html) is saved for the chat screen and not yet placed.
+- [x] The **thinking-plane** indicator is placed in the chat header (2026-12-03): a still plane logo beside the title that flies an orbit under and over the title while thinking. The older standalone version stays in frontend/components/thinking-plane.html.
 - [ ] Screens still to design: what happens after sign-in, the chat screen, answer states (see the list agreed on 2026-12-03).
 - [ ] **Chat screen (draft 2026-12-03):** the Yes/No intake and the answers are UI only. Email and Google sign-in currently open the chat directly so the screen can be reviewed. Wire the real sign-in, `/ask` and the intake (FR-1) later.
 - [ ] **Attachments (+) and voice (mic) buttons** are shown but disabled. Uploaded files add a privacy and storage question (R19), so decide before enabling. Voice needs its own decision.
