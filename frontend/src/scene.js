@@ -5,7 +5,7 @@ import {
   CapsuleGeometry, ConeGeometry, MeshStandardMaterial, MeshBasicMaterial, HemisphereLight, DirectionalLight,
   Vector2, Vector3, Matrix4, Quaternion, CurvePath, CubicBezierCurve3, CatmullRomCurve3, CanvasTexture,
   SpriteMaterial, Sprite, Points, BufferGeometry, BufferAttribute, ShaderMaterial, Color, PlaneGeometry,
-  SRGBColorSpace, MathUtils, Box3,
+  SRGBColorSpace, MathUtils, Box3, Euler,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
@@ -259,24 +259,17 @@ function smooth01(x) { x = MathUtils.clamp(x, 0, 1); return x * x * (3 - 2 * x);
 const tmpA = new Vector3(), tmpB = new Vector3(), tangent = new Vector3(), tangent2 = new Vector3();
 const curv = new Vector3(), upv = new Vector3(), rightv = new Vector3(), basis = new Matrix4(), targetQ = new Quaternion();
 
-// Orientation: nose along the path, wings level in a straight line, banked into turns.
-// "Up" is gravity plus the turning acceleration, as for a real aircraft.
+// Orientation: always level. The nose follows the path's heading (yaw) and, gently, its climb or descent (pitch,
+// capped at about 8 degrees). The wings never roll, so there is no banking.
+const eul = new Euler(0, 0, 0, "YZX");
 function orient(u, q) {
   const h = 0.004;
   pointAt(u - h, tmpA); pointAt(u + h, tmpB);
   tangent.subVectors(tmpB, tmpA).normalize();
-  pointAt(u - 2 * h, tmpA); pointAt(u, tmpB);
-  const t1 = tangent2.subVectors(tmpB, tmpA).normalize().clone();
-  pointAt(u, tmpA); pointAt(u + 2 * h, tmpB);
-  const t2 = tangent2.subVectors(tmpB, tmpA).normalize();
-  curv.subVectors(t2, t1).multiplyScalar(1 / (2 * h * flight.getLength()));
-  upv.set(0, 1, 0).addScaledVector(curv, 2.3);
-  upv.addScaledVector(tangent, -upv.dot(tangent));
-  if (upv.lengthSq() < 1e-6) upv.set(0, 1, 0);
-  upv.normalize();
-  rightv.crossVectors(tangent, upv).normalize();
-  basis.makeBasis(tangent, upv, rightv);
-  q.setFromRotationMatrix(basis);
+  const yaw = Math.atan2(-tangent.z, tangent.x);
+  const pitch = MathUtils.clamp(Math.asin(MathUtils.clamp(tangent.y, -1, 1)), -0.14, 0.14);
+  eul.set(0, yaw, pitch, "YZX");
+  q.setFromEuler(eul);
 }
 
 // ---------- wingtip air streaks ----------
@@ -449,7 +442,7 @@ function frame(nowMs, still) {
 
   smooth.lerp(pointer, 1 - Math.pow(0.001, dt));
   camera.position.x = smooth.x * 0.7;
-  camera.position.y = 0.9 - smooth.y * 0.35;
+  camera.position.y = 2.0 - smooth.y * 0.35;
   camera.lookAt(look);
 
   // plane
@@ -458,15 +451,15 @@ function frame(nowMs, still) {
   if (p === 0 || still) quat.copy(targetQ); else quat.slerp(targetQ, 1 - Math.pow(0.0005, dt));
   plane.quaternion.copy(quat);
   if (p >= 1 && !landed) { landed = true; landedAt = t; }
-  // Hover and the resting pose fade in over the last stretch of the approach, so there is no snap on landing.
-  const phase = still ? 0 : t - FLIGHT_SECONDS;
-  const hoverAmp = still ? 0 : smooth01((t - FLIGHT_SECONDS * 0.88) / (FLIGHT_SECONDS * 0.12 + 2.5));
+  // Resting view: level, turned a little toward the camera so the wings show. Fades in during the approach.
   const pose = still ? 1 : smooth01((p - 0.7) / 0.3);
-  plane.position.y += (Math.sin(phase * 1.25) * 0.07 + Math.sin(phase * 0.53) * 0.03) * hoverAmp;
-  plane.position.x += Math.sin(phase * 0.4) * 0.12 * hoverAmp;
-  plane.rotateY(-0.85 * pose + smooth.x * -0.18 * pose);
-  plane.rotateX(0.26 * pose + Math.sin(phase * 0.9) * 0.04 * hoverAmp);
-  plane.rotateZ(0.04 * pose + Math.sin(phase * 0.7) * 0.03 * hoverAmp + smooth.y * -0.05 * pose);
+  plane.rotateY(-0.6 * pose + smooth.x * -0.1 * pose);
+  // A bumpy ride: small, slow vertical bumps from a few overlapping waves, and a very slight nose wobble.
+  // No rolling or banking at any point.
+  const bumpAmp = still ? 0 : 0.35 + 0.65 * smooth01(p * 2);
+  const bump = Math.sin(t * 1.7) * 0.05 + Math.sin(t * 3.1 + 1.3) * 0.035 + Math.sin(t * 5.3 + 0.4) * 0.018 + Math.sin(t * 0.8 + 2.0) * 0.04;
+  plane.position.y += bump * bumpAmp;
+  plane.rotateZ((Math.sin(t * 1.1 + 0.7) * 0.012 + Math.sin(t * 2.9) * 0.006) * bumpAmp);
 
   // flame and trail: burning while in flight, out once landed
   const flame = plane.userData.flame;
