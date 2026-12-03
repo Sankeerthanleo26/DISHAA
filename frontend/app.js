@@ -10,9 +10,19 @@
   var hero = document.getElementById("hero");
 
   // Respect reduced motion: jump the plane and trail to their final frame.
-  if (hero && window.matchMedia("(prefers-reduced-motion: reduce)").matches && hero.pauseAnimations) {
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (hero && reduced && hero.pauseAnimations) {
     hero.pauseAnimations();
     hero.setCurrentTime(100);
+  }
+  var thinking = document.getElementById("thinking");
+  var tsvg = thinking && thinking.querySelector("svg");
+  if (tsvg && reduced && tsvg.pauseAnimations) tsvg.pauseAnimations();
+
+  // The small plane flies while DISHAA works on an answer.
+  function setThinking(on) {
+    thinking.hidden = !on;
+    if (on) box.hidden = true;
   }
 
   // Wake the database while the visitor reads the page (Aurora auto-pause, ADR-026). Failure is silent.
@@ -57,6 +67,7 @@
       }
       cites.appendChild(li);
     });
+    setThinking(false);
     box.hidden = false;
   }
 
@@ -68,7 +79,7 @@
       show("The DISHAA API is not deployed yet, so there is nothing to answer this question. Set API_BASE in config.js.", []);
       return;
     }
-    show("Thinking…", []);
+    setThinking(true);
     fetch(base + "/ask", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
