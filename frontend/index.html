@@ -46,6 +46,39 @@
 </nav>
 <p class="fine">DISHAA is AI and can make mistakes.</p>
 </section>
+<section class="chat" id="chat" hidden aria-label="DISHAA chat">
+<aside class="pipe" id="pipe" aria-label="Model pipeline">
+<div class="pipe-head"><h2>Model pipeline</h2><button class="ib" type="button" id="pipe-close" aria-label="Close pipeline view"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<p class="pipe-sub">A live look at what happens behind an answer.</p>
+<ol class="stages" id="stages">
+<li><span class="node"><b>Query</b><i>Your question</i></span></li>
+<li><span class="node"><b>RAG</b><i>Finds the right official pages</i></span></li>
+<li><span class="node"><b>Database</b><i>Curated official sources</i></span></li>
+<li><span class="node"><b>Model</b><i>Writes the answer from those pages</i></span></li>
+<li><span class="node"><b>Output</b><i>Answer with citations</i></span></li>
+<li><span class="node"><b>Evals</b><i>Tested before every release</i></span></li>
+</ol>
+</aside>
+<div class="card">
+<header class="chead">
+<button class="ib cback" type="button" id="chat-back" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+<h2>DISHAA</h2>
+<button class="ib" type="button" id="pipe-open" aria-label="Show model pipeline" aria-expanded="false" aria-controls="pipe"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="5" rx="1.5"/><rect x="14" y="4" width="7" height="5" rx="1.5"/><rect x="8.5" y="15" width="7" height="5" rx="1.5"/><path d="M6.5 9v3h11V9M12 12v3"/></svg></button>
+</header>
+<div class="msgs" id="msgs" aria-live="polite">
+<p class="label">Primary questions</p>
+<div class="thinking" id="thinking" role="status" aria-label="DISHAA is thinking" hidden><svg viewBox="0 0 120 40" width="96" height="32" aria-hidden="true"><g opacity="0"><set attributeName="opacity" to="0.55" begin="0.09s" fill="freeze"/><animateMotion dur="2.6s" begin="0.09s" repeatCount="indefinite" rotate="auto" path="M20 20C20 6 50 6 60 20C70 34 100 34 100 20C100 6 70 6 60 20C50 34 20 34 20 20Z"/><circle cx="-17" cy="0" r="1.2" fill="#000"/></g><g opacity="0"><set attributeName="opacity" to="0.48" begin="0.18s" fill="freeze"/><animateMotion dur="2.6s" begin="0.18s" repeatCount="indefinite" rotate="auto" path="M20 20C20 6 50 6 60 20C70 34 100 34 100 20C100 6 70 6 60 20C50 34 20 34 20 20Z"/><circle cx="-17" cy="0" r="1.5" fill="#000"/></g><g opacity="0"><set attributeName="opacity" to="0.41" begin="0.27s" fill="freeze"/><animateMotion dur="2.6s" begin="0.27s" repeatCount="indefinite" rotate="auto" path="M20 20C20 6 50 6 60 20C70 34 100 34 100 20C100 6 70 6 60 20C50 34 20 34 20 20Z"/><circle cx="-17" cy="0" r="1.8" fill="#000"/></g><g opacity="0"><set attributeName="opacity" to="0.34" begin="0.36s" fill="freeze"/><animateMotion dur="2.6s" begin="0.36s" repeatCount="indefinite" rotate="auto" path="M20 20C20 6 50 6 60 20C70 34 100 34 100 20C100 6 70 6 60 20C50 34 20 34 20 20Z"/><circle cx="-17" cy="0" r="2.1" fill="#000"/></g><g opacity="0"><set attributeName="opacity" to="0.27" begin="0.45s" fill="freeze"/><animateMotion dur="2.6s" begin="0.45s" repeatCount="indefinite" rotate="auto" path="M20 20C20 6 50 6 60 20C70 34 100 34 100 20C100 6 70 6 60 20C50 34 20 34 20 20Z"/><circle cx="-17" cy="0" r="2.4" fill="#000"/></g><g opacity="0"><set attributeName="opacity" to="0.2" begin="0.54s" fill="freeze"/><animateMotion dur="2.6s" begin="0.54s" repeatCount="indefinite" rotate="auto" path="M20 20C20 6 50 6 60 20C70 34 100 34 100 20C100 6 70 6 60 20C50 34 20 34 20 20Z"/><circle cx="-17" cy="0" r="2.7" fill="#000"/></g><g opacity="0"><set attributeName="opacity" to="0.13" begin="0.63s" fill="freeze"/><animateMotion dur="2.6s" begin="0.63s" repeatCount="indefinite" rotate="auto" path="M20 20C20 6 50 6 60 20C70 34 100 34 100 20C100 6 70 6 60 20C50 34 20 34 20 20Z"/><circle cx="-17" cy="0" r="3.0" fill="#000"/></g><g><animateMotion dur="2.6s" begin="0s" repeatCount="indefinite" rotate="auto" path="M20 20C20 6 50 6 60 20C70 34 100 34 100 20C100 6 70 6 60 20C50 34 20 34 20 20Z"/><g transform="scale(0.14)"><g fill="#000"><path d="M72 0C72-6 54-9 32-9H-48L-64-3V3L-48 9H32C54 9 72 6 72 0Z"/><path d="M22-8L-20-64H-36L-14-8Z"/><path d="M22 8L-20 64H-36L-14 8Z"/><rect x="-14" y="-38" width="24" height="8" rx="4" stroke="#fff" stroke-width="1.5"/><rect x="-14" y="30" width="24" height="8" rx="4" stroke="#fff" stroke-width="1.5"/><path d="M-46-8L-68-26H-78L-64-6Z"/><path d="M-46 8L-68 26H-78L-64 6Z"/></g></g></g></svg><span>Thinking</span></div>
+</div>
+<form class="bar" id="ask-form" autocomplete="off">
+<label for="query" class="sr-only">Type your query</label>
+<button class="ib" type="button" id="add-files" aria-label="Add files" disabled title="Attachments are coming later"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<input id="query" class="q" type="text" placeholder="Type your query" maxlength="1000">
+<button class="ib" type="button" id="mic" aria-label="Speak your query" disabled title="Voice input is coming later"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+<button class="ib" type="submit" aria-label="Send"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
+</form>
+<p class="fine2">DISHAA is AI and can make mistakes.</p>
+</div>
+</section>
 </main>
 <script src="config.js"></script>
 <script src="app.js"></script>

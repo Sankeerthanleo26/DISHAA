@@ -430,6 +430,9 @@ let started = null;
 let lastNow = 0;
 let landed = false;
 let landedAt = 0;
+// Chat mode: the big plane leaves (the small thinking plane takes over) and the clouds stay.
+let chatTarget = 0, chatMix = 0;
+window.DISHAA_SCENE = { setChat(on) { chatTarget = on ? 1 : 0; if (reduced) { chatMix = chatTarget; frame(0, true); } } };
 
 function frame(nowMs, still) {
   const now = nowMs / 1000;
@@ -445,11 +448,17 @@ function frame(nowMs, still) {
   camera.position.y = 2.0 - smooth.y * 0.35;
   camera.lookAt(look);
 
+  chatMix += (chatTarget - chatMix) * (1 - Math.pow(0.02, dt));
+  if (Math.abs(chatTarget - chatMix) < 0.004) chatMix = chatTarget;
+  const away = chatMix > 0.995;
+  plane.visible = !away; trail.visible = !away; shadow.visible = !away;
+
   // plane
   pointAt(u, plane.position);
   orient(u, targetQ);
   if (p === 0 || still) quat.copy(targetQ); else quat.slerp(targetQ, 1 - Math.pow(0.0005, dt));
   plane.quaternion.copy(quat);
+  plane.scale.setScalar(Math.max(0.0001, 1 - chatMix));
   if (p >= 1 && !landed) { landed = true; landedAt = t; }
   // Resting view: level, turned a little toward the camera so the wings show. Fades in during the approach.
   const pose = still ? 1 : smooth01((p - 0.7) / 0.3);
@@ -473,7 +482,7 @@ function frame(nowMs, still) {
   const burn = landed ? 0.35 + 0.65 * Math.max(0, 1 - (t - landedAt) / 0.8) : 1;
   flame.scale.set(burn * (0.85 + Math.random() * 0.35), burn, burn);
   trailMat.uniforms.uTime.value = now;
-  if (!still) {
+  if (!still && !away) {
     plane.updateMatrixWorld(true);
     for (const em of emitters) emit(now, dt, em);
   }

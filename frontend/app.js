@@ -54,10 +54,108 @@
       email.focus();
       return;
     }
-    msg.textContent = "Email sign-in is not connected yet.";
+    openChat();
   });
 
   document.getElementById("google").addEventListener("click", function () {
-    msg.textContent = "Google sign-in is not connected yet.";
+    openChat();
+  });
+
+  // ---- Chat screen (design draft: sign-in and answers are not connected yet) ----
+  var content = document.querySelector(".content");
+  var chat = document.getElementById("chat");
+  var msgs = document.getElementById("msgs");
+  var thinking = document.getElementById("thinking");
+  var pipe = document.getElementById("pipe");
+  var pipeOpen = document.getElementById("pipe-open");
+  var stages = document.querySelectorAll("#stages li");
+  var askForm = document.getElementById("ask-form");
+  var query = document.getElementById("query");
+  var wide = window.matchMedia("(min-width: 900px)");
+  var seeded = false, busy = false, intake = -1, activeIdx = -1, pipeTimer;
+  var intakeQs = ["Which country are you from?", "Which country do you want to study in?", "What do you plan to study? (degree level and field)"];
+
+  function say(text, who) {
+    var p = document.createElement("p");
+    p.className = "msg " + who;
+    p.textContent = text;
+    msgs.insertBefore(p, thinking);
+    msgs.scrollTop = msgs.scrollHeight;
+    return p;
+  }
+  function setPipe(open) {
+    pipe.hidden = !open;
+    pipeOpen.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  function runPipe() {
+    clearInterval(pipeTimer);
+    if (reduced) { setActive(-1); return; }
+    pipeTimer = setInterval(function () { setActive((activeIdx + 1) % stages.length); }, busy ? 650 : 1800);
+  }
+  function setActive(i) {
+    activeIdx = i;
+    for (var k = 0; k < stages.length; k++) stages[k].classList.toggle("active", k === i);
+  }
+  function setBusy(b) {
+    busy = b;
+    thinking.hidden = !b;
+    if (b) msgs.scrollTop = msgs.scrollHeight;
+    runPipe();
+  }
+
+  function openChat() {
+    content.hidden = true;
+    back.hidden = true;
+    chat.hidden = false;
+    if (window.DISHAA_SCENE) window.DISHAA_SCENE.setChat(true);
+    setPipe(wide.matches);
+    runPipe();
+    if (!seeded) {
+      seeded = true;
+      say("Can I ask you a few questions about you?", "bot");
+      var chips = document.createElement("div");
+      chips.className = "chips";
+      chips.innerHTML = '<button class="chip" type="button" data-a="yes">Yes</button><button class="chip" type="button" data-a="no">No</button>';
+      msgs.insertBefore(chips, thinking);
+      chips.addEventListener("click", function (e) {
+        var b = e.target.closest(".chip");
+        if (!b) return;
+        chips.setAttribute("data-done", "");
+        say(b.textContent, "user");
+        if (b.getAttribute("data-a") === "yes") { intake = 0; say(intakeQs[0], "bot"); query.focus(); }
+        else say("No problem. I'll answer general questions without tailoring them to you.", "bot");
+      });
+    }
+  }
+  function closeChat() {
+    chat.hidden = true;
+    content.hidden = false;
+    back.hidden = false;
+    clearInterval(pipeTimer);
+    if (window.DISHAA_SCENE) window.DISHAA_SCENE.setChat(false);
+  }
+
+  document.getElementById("chat-back").addEventListener("click", closeChat);
+  pipeOpen.addEventListener("click", function () { setPipe(pipe.hidden); });
+  document.getElementById("pipe-close").addEventListener("click", function () { setPipe(false); });
+
+  askForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var text = query.value.trim();
+    if (!text || busy) return;
+    query.value = "";
+    say(text, "user");
+    if (intake >= 0) {
+      intake += 1;
+      if (intake < intakeQs.length) { say(intakeQs[intake], "bot"); return; }
+      intake = -1;
+      say("Thanks. Ask me anything about your student pathway.", "bot");
+      return;
+    }
+    setBusy(true);
+    setTimeout(function () {
+      setBusy(false);
+      say("This is a design draft, so answers are not connected yet.", "bot");
+    }, 3400);
   });
 })();

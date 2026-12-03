@@ -36,3 +36,7 @@ Context: the 3D landing page is finalized for looks. It loads about 600 KB of Ja
 - [ ] The **design canvas artifact** (Main.dc.html) still shows an early version of the landing page. The repo's frontend folder is the current design.
 - [ ] The **thinking-plane** loading indicator (frontend/components/thinking-plane.html) is saved for the chat screen and not yet placed.
 - [ ] Screens still to design: what happens after sign-in, the chat screen, answer states (see the list agreed on 2026-12-03).
+- [ ] **Chat screen (draft 2026-12-03):** the Yes/No intake and the answers are UI only. Email and Google sign-in currently open the chat directly so the screen can be reviewed. Wire the real sign-in, `/ask` and the intake (FR-1) later.
+- [ ] **Attachments (+) and voice (mic) buttons** are shown but disabled. Uploaded files add a privacy and storage question (R19), so decide before enabling. Voice needs its own decision.
+- [ ] **Pipeline view:** the Model pipeline panel is a draft that cycles through the stages (Query, RAG, Database, Model, Output, Evals). The founder will brainstorm how to make it more visual and live. Decide what real data, if any, it shows (it must not show other users' questions).
+- [ ] **Intake "No" path:** DISHAA answers general questions without tailoring. Define the exact behaviour (PRD FR-3, FR-10) and add eval cases.
