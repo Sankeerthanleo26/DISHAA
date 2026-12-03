@@ -144,3 +144,6 @@ h1 { margin: 0; font-weight: 700; font-size: clamp(32px, 6vw, 46px); line-height
   .pipe { height: auto; max-height: 72vh; overflow-x: auto; }
   .diagram { min-width: 760px; align-items: flex-start; }
 }
+
+.chead .logo { display: flex; align-items: center; width: 68px; justify-content: center; }
+.chead .logo[hidden] { display: none; }

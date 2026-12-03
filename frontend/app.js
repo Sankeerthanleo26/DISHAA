@@ -91,6 +91,7 @@
   function setBusy(b, text) {
     busy = b;
     thinking.hidden = !b;
+    document.getElementById("logo").hidden = b;
     window.DishaaPipeline.setBusy(b, text);
   }
 
