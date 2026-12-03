@@ -16,15 +16,34 @@
   var email = document.getElementById("email");
   var msg = document.getElementById("auth-msg");
   var form = document.getElementById("email-form");
+  var back = document.getElementById("back");
+  var tilesTimer;
 
   start.addEventListener("click", function (e) {
     e.preventDefault();
     document.body.classList.add("auth-open");
     start.hidden = true;
     auth.hidden = false;
+    back.hidden = false;
     setTimeout(function () { email.focus(); }, 350);
     // Remove the tiles from the layout once they have left the screen.
-    setTimeout(function () { tiles.hidden = true; }, reduced ? 0 : 900);
+    tilesTimer = setTimeout(function () { tiles.hidden = true; }, reduced ? 0 : 900);
+  });
+
+  // Back arrow: return to the Get started screen. The tiles come back up from the bottom.
+  back.addEventListener("click", function () {
+    clearTimeout(tilesTimer);
+    auth.hidden = true;
+    back.hidden = true;
+    msg.textContent = "";
+    email.value = "";
+    tiles.hidden = false;
+    start.hidden = false;
+    // Next frame, so the tiles animate back instead of jumping.
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { document.body.classList.remove("auth-open"); });
+    });
+    start.focus();
   });
 
   form.addEventListener("submit", function (e) {

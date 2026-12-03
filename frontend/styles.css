@@ -62,3 +62,7 @@ h1 { margin: 0; font-weight: 700; font-size: clamp(32px, 6vw, 46px); line-height
 .auth-msg { margin: 0; min-height: 18px; font-size: 13px; color: var(--ink); text-shadow: 0 0 6px #fff, 0 0 10px #fff; }
 @media (prefers-reduced-motion: reduce) { .tile, .auth { transition: none; animation: none; } }
 .btn[hidden], .tiles[hidden] { display: none; }
+
+.back { position: fixed; top: 16px; left: 16px; z-index: 5; width: 44px; height: 44px; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; animation: auth-in 0.5s ease-out both; }
+.back:hover, .back:focus-visible { background: var(--ink); color: var(--paper); }
+.back[hidden] { display: none; }
