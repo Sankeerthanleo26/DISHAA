@@ -1,6 +1,6 @@
 # DISHAA frontend
 
-A static landing page and chat bar. Plain HTML, CSS and JavaScript. The 3D scene is the one build step.
+A static landing page (the chat screen is being redesigned). Plain HTML, CSS and JavaScript. The 3D scene is the one build step.
 
 - `index.html`: the page. It holds a flat inline SVG plane (SMIL) as the fallback for browsers without WebGL.
 - `src/scene.js`: the 3D scene (three.js): procedural plane, exhaust trail, clouds. Strictly black, white and grey, no outside assets. Build with `npm install && npm run build:scene`, which writes `assets/scene.min.js` (committed). With reduced motion it draws one still frame.

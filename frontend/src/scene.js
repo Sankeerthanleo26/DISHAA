@@ -12,7 +12,7 @@ const stage = document.getElementById("stage");
 const canvas = document.getElementById("scene");
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const FLIGHT_SECONDS = 6.4;
+const FLIGHT_SECONDS = 5.6;
 const REST = new Vector3(0, -0.15, 0);
 
 function rng(seed) {
@@ -160,30 +160,25 @@ shadow.rotation.x = -Math.PI / 2;
 scene.add(shadow);
 
 // ---------- flight path ----------
+// From the top right, a long clean glide to the left, one wide level turn, then a straight run back to rest.
+// The turn is flat (the plane banks, it does not loop), and it swings toward the camera so the path curls like the sketch.
 function buildPath() {
   const path = new CurvePath();
-  const top = new Vector3(1.0, 1.95, 0);
-  path.add(new CubicBezierCurve3(new Vector3(17, 9, -26), new Vector3(10, 6, -13), new Vector3(4.6, 1.95, -1.2), top));
-  const loop = [];
-  const center = new Vector3(1.0, 0.95, 0);
-  for (let i = 0; i <= 48; i++) {
-    const th = Math.PI / 2 + (i / 48) * Math.PI * 2;
-    const drift = (i / 48) * -0.4;
-    loop.push(new Vector3(center.x + drift + Math.cos(th) * 1.0, center.y + Math.sin(th) * 1.0, Math.sin((i / 48) * Math.PI) * 0.7));
-  }
-  path.add(new CatmullRomCurve3(loop, false, "centripetal"));
-  const exit = loop[loop.length - 1];
-  path.add(new CubicBezierCurve3(exit, new Vector3(-2.6, exit.y, 0), new Vector3(-6.2, 2.7, 0.2), new Vector3(-4.6, -0.4, 0.7)));
-  path.add(new CubicBezierCurve3(new Vector3(-4.6, -0.4, 0.7), new Vector3(-3.4, -1.2, 1.0), new Vector3(-2.2, REST.y, 0.2), REST));
+  const V = (x, y, z) => new Vector3(x, y, z);
+  const turnIn = V(-3.9, 0.9, -0.8);
+  const turnOut = V(-3.9, 0.3, 1.7);
+  path.add(new CubicBezierCurve3(V(21, 5.8, -15), V(13, 5.0, -10), V(4, 2.2, -2.2), turnIn));
+  path.add(new CubicBezierCurve3(turnIn, V(-6.1, 0.9, -0.8), V(-6.1, 0.3, 1.7), turnOut));
+  path.add(new CubicBezierCurve3(turnOut, V(-2.2, 0.3, 1.7), V(-1.9, REST.y, 0.1), REST));
   return path;
 }
 const flight = buildPath();
 
 function pointAt(u, out) { return flight.getPointAt(MathUtils.clamp(u, 0, 1), out); }
 function ease(t) {
-  const sm = t * t * t * (t * (t * 6 - 15) + 10);
-  const out = 1 - Math.pow(1 - t, 3);
-  return sm * 0.55 + out * 0.45;
+  const sm = t * t * (3 - 2 * t);
+  const out = 1 - Math.pow(1 - t, 2.2);
+  return t * 0.35 + sm * 0.2 + out * 0.45;
 }
 
 const tmpA = new Vector3(), tmpB = new Vector3(), tangent = new Vector3(), tangent2 = new Vector3();
@@ -210,8 +205,8 @@ function orient(u, q) {
 }
 
 // ---------- exhaust trail ----------
-const TRAIL_MAX = 360;
-const TRAIL_LIFE = 1.5;
+// One thin, even line from where the plane entered. It fades out once the plane has landed.
+const TRAIL_MAX = 3600;
 const trailPos = new Float32Array(TRAIL_MAX * 3);
 const trailBirth = new Float32Array(TRAIL_MAX).fill(-100);
 const trailGeo = new BufferGeometry();
@@ -220,16 +215,16 @@ trailGeo.setAttribute("aBirth", new BufferAttribute(trailBirth, 1));
 const trailMat = new ShaderMaterial({
   transparent: true,
   depthWrite: false,
-  uniforms: { uTime: { value: 0 }, uK: { value: 600 }, uLife: { value: TRAIL_LIFE } },
+  uniforms: { uTime: { value: 0 }, uK: { value: 600 }, uSpan: { value: FLIGHT_SECONDS }, uFade: { value: 1 } },
   vertexShader: [
-    "attribute float aBirth; uniform float uTime; uniform float uK; uniform float uLife;",
+    "attribute float aBirth; uniform float uTime; uniform float uK; uniform float uSpan; uniform float uFade;",
     "varying float vA;",
     "void main(){",
-    "  float age = (uTime - aBirth) / uLife;",
-    "  vA = (age < 0.0 || age > 1.0) ? 0.0 : (1.0 - age) * (1.0 - age) * 0.6;",
+    "  float age = clamp((uTime - aBirth) / uSpan, 0.0, 1.0);",
+    "  vA = (aBirth < 0.0) ? 0.0 : (0.85 - 0.6 * age) * uFade;",
     "  vec4 mv = modelViewMatrix * vec4(position, 1.0);",
-    "  float size = 0.05 + 0.2 * clamp(age, 0.0, 1.0);",
-    "  gl_PointSize = size * uK / max(-mv.z, 0.1);",
+    "  float size = 0.05 - 0.02 * age;",
+    "  gl_PointSize = max(size * uK / max(-mv.z, 0.1), 1.6);",
     "  gl_Position = projectionMatrix * mv;",
     "}",
   ].join("\n"),
@@ -237,9 +232,9 @@ const trailMat = new ShaderMaterial({
     "varying float vA;",
     "void main(){",
     "  float d = length(gl_PointCoord - vec2(0.5));",
-    "  float a = vA * smoothstep(0.5, 0.05, d);",
+    "  float a = vA * smoothstep(0.5, 0.2, d);",
     "  if (a < 0.003) discard;",
-    "  gl_FragColor = vec4(vec3(0.12), a);",
+    "  gl_FragColor = vec4(vec3(0.07), a);",
     "}",
   ].join("\n"),
 });
@@ -250,16 +245,16 @@ let trailHead = 0;
 const lastTail = new Vector3();
 let haveLast = false;
 
-function emit(now, tail, rand) {
+function emit(now, tail) {
   if (haveLast) {
     const dist = tail.distanceTo(lastTail);
-    const n = Math.min(10, Math.max(1, Math.ceil(dist / 0.07)));
+    const n = Math.min(40, Math.max(1, Math.ceil(dist / 0.03)));
     for (let i = 1; i <= n; i++) {
       const f = i / n;
       const k = trailHead++ % TRAIL_MAX;
-      trailPos[k * 3] = lastTail.x + (tail.x - lastTail.x) * f + (rand() - 0.5) * 0.04;
-      trailPos[k * 3 + 1] = lastTail.y + (tail.y - lastTail.y) * f + (rand() - 0.5) * 0.04;
-      trailPos[k * 3 + 2] = lastTail.z + (tail.z - lastTail.z) * f + (rand() - 0.5) * 0.04;
+      trailPos[k * 3] = lastTail.x + (tail.x - lastTail.x) * f;
+      trailPos[k * 3 + 1] = lastTail.y + (tail.y - lastTail.y) * f;
+      trailPos[k * 3 + 2] = lastTail.z + (tail.z - lastTail.z) * f;
       trailBirth[k] = now - (1 - f) * 0.016;
     }
     trailGeo.attributes.position.needsUpdate = true;
@@ -318,7 +313,7 @@ function resize() {
   renderer.setSize(width, height, false);
   camera.aspect = width / height;
   // Narrow screens: back the camera off so the loop still fits.
-  camera.position.z = 10 * Math.max(1, 1.9 / camera.aspect);
+  camera.position.z = 10 * Math.max(1, 2.2 / camera.aspect);
   camera.updateProjectionMatrix();
   trailMat.uniforms.uK.value = (height * dpr) / (2 * Math.tan(MathUtils.degToRad(FOV / 2)));
 }
@@ -339,7 +334,6 @@ window.addEventListener("deviceorientation", (e) => {
 const quat = new Quaternion();
 const look = new Vector3(0, 0, 0);
 const tailWorld = new Vector3();
-const rand = rng(99);
 let started = null;
 let lastNow = 0;
 let landed = false;
@@ -367,25 +361,26 @@ function frame(nowMs, still) {
   if (p >= 1) {
     if (!landed) { landed = true; landedAt = t; }
     const hover = still ? 0 : t;
-    plane.position.y = REST.y + Math.sin(hover * 1.25) * 0.035;
+    plane.position.y = REST.y + Math.sin(hover * 1.25) * 0.07 + Math.sin(hover * 0.53) * 0.03;
+    plane.position.x = REST.x + Math.sin(hover * 0.4) * 0.12;
     const settle = still ? 1 : MathUtils.clamp((t - landedAt) / 1.2, 0, 1);
     const ease3 = settle * settle * (3 - 2 * settle);
     plane.rotateY(-0.55 * ease3 + smooth.x * -0.18);
-    plane.rotateX(0.12 * ease3 + Math.sin(hover * 0.9) * 0.025);
-    plane.rotateZ(0.04 * ease3 + smooth.y * -0.05);
+    plane.rotateX(0.12 * ease3 + Math.sin(hover * 0.9) * 0.04);
+    plane.rotateZ(0.04 * ease3 + Math.sin(hover * 0.7) * 0.03 + smooth.y * -0.05);
   }
 
   // flame and trail: burning while in flight, out once landed
   const flame = plane.userData.flame;
-  const burn = landed ? Math.max(0, 1 - (t - landedAt) / 0.5) : 1;
-  flame.visible = burn > 0.01;
+  const burn = landed ? 0.35 + 0.65 * Math.max(0, 1 - (t - landedAt) / 0.8) : 1;
   flame.scale.set(burn * (0.85 + Math.random() * 0.35), burn, burn);
   trailMat.uniforms.uTime.value = now;
   if (!landed && !still) {
     tailWorld.set(-1.4 * 1.15, 0, 0);
     plane.localToWorld(tailWorld);
-    emit(now, tailWorld, rand);
+    emit(now, tailWorld);
   }
+  trailMat.uniforms.uFade.value = still ? 0 : landed ? Math.max(0, 1 - (t - landedAt) / 1.4) : 1;
 
   // shadow under the plane
   const alt = Math.max(0.2, plane.position.y + 2.4);
@@ -393,12 +388,13 @@ function frame(nowMs, still) {
   shadow.scale.set(3.2 / (1 + alt * 0.12), 1.0 / (1 + alt * 0.1), 1);
   shadow.material.opacity = MathUtils.clamp(p * 1.4 - 0.4, 0, 1) * 0.16 / (1 + alt * 0.08);
 
-  // clouds drift
+  // clouds stream past to the left, faster once the plane is cruising in place
   if (!still) {
+    const cruise = landed ? 1 + 5 * MathUtils.clamp((t - landedAt) / 1.5, 0, 1) : 1;
     for (const c of clouds) {
-      c.position.x += c.userData.speed * dt;
+      c.position.x -= c.userData.speed * cruise * dt;
       const bound = 12 + (camera.position.z - c.position.z) * 0.65;
-      if (c.position.x > bound) c.position.x = -bound;
+      if (c.position.x < -bound) c.position.x = bound;
     }
   }
   renderer.render(scene, camera);
