@@ -419,3 +419,101 @@ Each entry records what we chose, why, what else we considered, and what the cho
 - *No accounts:* the earlier PRD position.
 
 **Trade-offs:** An email address is personal data. If it can be joined to the raw question text that we log (ADR-028, R19), the log now holds identified immigration questions. A privacy policy, account deletion and a retention rule become launch requirements, and the R19 release gate applies to accounts too.
+
+---
+
+## Plan for 2026-12-04: next steps (proposed, not yet approved)
+
+Written 2026-12-03 at the founder's request. This is a plan, not a decision. Nothing here starts until the founder approves it (the Plan gate), and each track below becomes ADRs as choices are made. The founder wants to build every track deeply, so each one lists design work, build work, tests and what "done" means.
+
+### Where we are
+
+- **Built and tested:** the ingestion code (fetch, extract, chunk, manual capture, database and migrations, parts of the eval harness) in `src/dishaa`, with tests.
+- **UI drafts only (frontend/):** landing page, sign-in step with back arrow, chat screen with Yes/No intake, the horizontal pipeline diagram, the small plane beside the title. No real sign-in, no API calls, answers are a placeholder line.
+- **Not started:** retrieval, `/ask`, `/health`, Terraform, anything deployed, the freshness job in CI.
+- **Plan-phase items still open:** finish the eval set (14 blocked cases need the `first_real_run.sh` report), PRD FR-39 to FR-42 (university layer), UCD fee tables, price and region checks, a pull request for the docs branch.
+
+### Suggested order
+
+1. **Agree the API contract first** (about an hour), because the frontend, backend and visualization all depend on it. Close the small decisions that block it: auth service, AWS region, per-IP limit mechanism, one account or two (ADR-026 open items).
+2. **Frontend: design the answer states** against that contract.
+3. **Backend skeleton:** local Postgres with pgvector, `/health` and `/ask` returning fixture answers that match the contract, with contract tests.
+4. **Frontend wired to the stub,** including the real intake flow.
+5. **Model work** starts once real retrieval exists (bake-off, prompt, evals).
+6. **Visualization** switches from drawn numbers to the real trace once the trace is part of the contract.
+
+### Track 1: Frontend
+
+Design still to do:
+- The answer message: clickable citation chips with the "last verified" date (FR-18, FR-24), the "not legal advice" note (FR-21), "sources differ" (R21), "update pending review" (FR-29), "I am not sure" with an official link (FR-19), plain refusal (FR-7), case-decision decline (FR-9), one clarifying question (FR-10), pathway chooser when intake does not resolve (FR-3).
+- System states: database waking up (up to about 15 s, ADR-026), rate limited (FR-26), monthly cost cap reached, network error, empty conversation.
+- Account menu: sign out, delete account, link to the privacy notice.
+- Destinations for Explore, Copyright and trademark, Support.
+- Open question: does the chat keep history, or is each conversation fresh? (Affects privacy, R19.)
+
+Build:
+- `API_BASE` config, the warm-up call on page load, the `/ask` client with conversation state, timeouts and error handling.
+- Real sign-in once the auth service is chosen.
+- Accessibility pass: keyboard order, focus after each step, screen-reader announcements for new messages and for the thinking state, contrast, reduced motion (already handled for the scene and diagram).
+- Phone speed work from `docs/DEFERRED.md` section 2, and testing on real phones.
+- Hosting: S3 plus CloudFront in Terraform (ADR needed), security headers, no secrets in the client.
+- Browser smoke tests in CI: landing, sign-in, intake, question, cited answer against the stub.
+
+Done when: a reviewer can go from landing to a cited answer against the stub API on a real phone and a laptop, and the DEFERRED items for this track are closed or consciously kept.
+
+### Track 2: Backend
+
+- **Contract:** OpenAPI for `POST /ask` and `GET /health`: conversation state, answer, citations (title, URL, section, last verified), pathway and step, coverage indicator, flags (`update_pending`, `sources_differ`, refusal reason), error format, and the trace described in Track 4.
+- **Retrieval:** query embedding, filtered similarity search on country, pathway, step and visa category (design for the filtering trap, DESIGN 5.3), top-k, optional rerank, configurable chunk size, overlap and k (FR-22).
+- **Intake and scope:** the intake state machine (FR-1 to FR-5, origin country never stored) and the in-pathway, out-of-pathway, unclear classifier (FR-6 to FR-10). This includes the "No" path where DISHAA answers general questions without tailoring.
+- **Generation:** context assembly that keeps exceptions with their rule (FR-13, FR-20), answers only from retrieved text (FR-17), citation required, abstain when context is thin or conflicting (FR-19).
+- **Logging and limits:** one structured log line per request (ADR-028), request id, per-IP rate limit and monthly cost cap with alarms (FR-26). No account-to-question join until that decision is made.
+- **Auth check** on the API after the auth service is chosen.
+- **Infrastructure:** Terraform (state in S3), Lambda container image, API Gateway HTTP API, Aurora Serverless v2 with pgvector, CloudWatch dashboard and alarms, AWS Budgets, GitHub Actions with OIDC (ADR-026). Prices and region still to verify.
+- **Tests:** unit tests, integration tests against local Postgres with pgvector, contract tests, a first load test.
+- **Operations:** a runbook, and the first deliberate failure drill (a build that will not deploy: find it, fix it, write it up).
+
+Done when: `/health` and `/ask` run at a public HTTPS URL against a small real corpus for the Ireland and USA student pathways, with logs and alarms working.
+
+### Track 3: Model (selection, prompting and evaluation; no training or fine-tuning is planned)
+
+- **Bake-off** from DESIGN section 4: embedding model options, and generation models (Haiku 5.5, Sonnet 5.5, Nova 2 Lite) on correctness, exception-trap pass rate, refusal accuracy, latency and cost per query. Pin the model IDs (R13).
+- **Prompts:** system prompt, refusal and abstain behaviour, versioned and reviewed like code.
+- **Retrieval tuning:** chunking, overlap, k and reranking compared on the eval set (FR-22).
+- **Eval harness (ADR-027):** run the rule layer on every pull request, calibrate the judge layer, run the baseline, then revisit the gate numbers (PRD section 4). Open question: should the judge be a different model from the generator?
+- **Eval set:** reach 50 or more cases with the required categories and diversity (FR-34, FR-35, R17), every expected fact tied to an official source passage (R18).
+- **Attacks:** prompt injection through input and through page text (R14), cross-country contamination (R7), requests for case decisions (R9).
+- **Freshness:** every approved source change re-runs the full eval set before release (FR-31).
+
+Done when: a baseline report exists for the chosen configuration, the gates pass or the gaps are written down, and the model choice is an ADR.
+
+### Track 4: Visualization layer
+
+Today's pipeline diagram is a drawing: every number in it is made up. Deciding what becomes real is the main design question.
+
+| Stage | Today | Could become real |
+|---|---|---|
+| Query typed | Sample sentences, or the user's own text | The user's own text (already) |
+| Tokens and IDs | Made-up IDs | Only if the embedding service exposes token IDs; otherwise keep illustrative and label it |
+| Vector numbers | Random | The first values of the real query vector, returned in the trace |
+| pgvector points | Random dots | A precomputed 2D map of the real chunks, with the real top-k lit up |
+| Retrieved chunks | Fixed names and scores | Real chunk titles, source, similarity and last-verified date |
+| Model matrix | Random greys | Hosted models do not expose attention, so this stays illustrative and labelled, or becomes a real bar of context tokens used |
+| Output | Fake lines | The real answer, with citations lighting up the chunk they came from |
+| Evals | Fixed ticks | Real per-answer rule checks (citation present and valid, in scope), labelled as such |
+
+- **Trace schema:** `request_id`, stage, start time, duration and a small payload per stage, returned inline in the `/ask` response first, with streaming (server-sent events or Lambda response streaming) considered later.
+- **Privacy rules:** a user sees only the trace of their own question, never other users' data, and the trace follows the logging and retention rules (ADR-028, R19).
+- **Document view:** the source page with the matched chunk highlighted, as in the founder's description.
+- **Ideas to try (founder is brainstorming):** a map of the knowledge base with the question flying to its neighbours, a token-to-number animation, pulses along the connectors, a text version ("How this answer was found") for screen readers and phones.
+- **Keep it honest and in step:** one list of stages, shared with the design doc, so the picture never claims something the system does not do. The "1,024 numbers" label is a placeholder until the embedding model is chosen.
+
+Done when: the panel is driven by the real trace for the retrieval, vector, chunk and output stages, anything still illustrative is labelled, and it holds up on a phone.
+
+### Questions for the founder
+
+1. Auth service: Cognito (candidate) or something else, and email by code, link or password?
+2. AWS region, and one account or two?
+3. Does the chat keep history?
+4. Should the docs branch be merged (pull request) before the build starts?
+5. Which parts of the pipeline picture must be real for the first public version, and which may stay illustrative?
