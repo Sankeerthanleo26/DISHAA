@@ -5,7 +5,7 @@ import {
   CapsuleGeometry, ConeGeometry, MeshStandardMaterial, MeshBasicMaterial, HemisphereLight, DirectionalLight,
   Vector2, Vector3, Matrix4, Quaternion, CurvePath, CubicBezierCurve3, CatmullRomCurve3, CanvasTexture,
   SpriteMaterial, Sprite, Points, BufferGeometry, BufferAttribute, ShaderMaterial, Color, PlaneGeometry,
-  SRGBColorSpace, MathUtils, Box3, Euler,
+  SRGBColorSpace, MathUtils, Box3, Euler, LineSegments, EdgesGeometry, LineBasicMaterial,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
@@ -146,7 +146,8 @@ scene.add(plane);
 // A real 3D model (glTF), recoloured to black, white and grey. If it fails to load, the procedural plane above stays.
 // The model's nose points to -z and its wings span x; we turn it so the nose is +x and wings span z, then size it
 // to the same 2.8 units long as the procedural plane so the flame and wingtip emitters line up.
-const MODEL_LENGTH = 3.1;
+const MODEL_LENGTH = 2.1;
+const MODEL_K = MODEL_LENGTH / 3.1; // everything sized relative to the first 3.1-unit version
 function monochrome(hex) {
   const c = new Color(hex);
   const l = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b;
@@ -164,9 +165,12 @@ function recolour(root) {
       else if (l > 0.3) g = 0x6a6a6a;
       else if (l > 0.1) g = 0xd2d2d2;
       else g = 0x2e2e2e;
-      return new MeshStandardMaterial({ color: g, roughness: 0.38, metalness: 0.22 });
+      return new MeshStandardMaterial({ color: g, roughness: 0.32, metalness: 0.3 });
     });
     o.material = Array.isArray(o.material) ? out : out[0];
+    // Panel lines: thin edges along creases give the small plane more visible detail.
+    const edges = new LineSegments(new EdgesGeometry(o.geometry, 28), new LineBasicMaterial({ color: 0x8c8c8c, transparent: true, opacity: 0.5 }));
+    o.add(edges);
   });
 }
 function adoptModel(gltf) {
@@ -193,8 +197,9 @@ function adoptModel(gltf) {
   flame.position.y = 0.0;
   plane.userData.flame = flame;
   // winglet-free airliner: emit from the wing tips
-  emitters[0].local.set(b2.min.x + 0.55, 0.0, span / 2);
-  emitters[1].local.set(b2.min.x + 0.55, 0.0, -span / 2);
+  emitters[0].local.set(b2.min.x + 0.55 * MODEL_K, 0.0, span / 2);
+  emitters[1].local.set(b2.min.x + 0.55 * MODEL_K, 0.0, -span / 2);
+  plane.userData.flameK = MODEL_K;
 }
 const gltfLoader = new GLTFLoader();
 function onModel(gltf) { try { adoptModel(gltf); } catch (e) { /* keep procedural plane */ } }
@@ -480,7 +485,8 @@ function frame(nowMs, still) {
   // flame and trail: burning while in flight, out once landed
   const flame = plane.userData.flame;
   const burn = landed ? 0.35 + 0.65 * Math.max(0, 1 - (t - landedAt) / 0.8) : 1;
-  flame.scale.set(burn * (0.85 + Math.random() * 0.35), burn, burn);
+  const fk = plane.userData.flameK || 1;
+  flame.scale.set(burn * (0.85 + Math.random() * 0.35) * fk, burn * fk, burn * fk);
   trailMat.uniforms.uTime.value = now;
   if (!still && !away) {
     plane.updateMatrixWorld(true);
