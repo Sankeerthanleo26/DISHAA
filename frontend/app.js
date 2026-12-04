@@ -71,7 +71,6 @@
   var askForm = document.getElementById("ask-form");
   var query = document.getElementById("query");
   var wide = window.matchMedia("(min-width: 900px)");
-  window.DishaaPipeline.init(document.getElementById("diagram"));
   var seeded = false, busy = false, intake = -1;
   var intakeQs = ["Which country are you from?", "Which country do you want to study in?", "What do you plan to study? (degree level and field)"];
 
@@ -92,16 +91,28 @@
     busy = b;
     thinking.hidden = !b;
     document.getElementById("logo").hidden = b;
-    window.DishaaPipeline.setBusy(b, text);
+    try { window.DishaaPipeline.setBusy(b, text); } catch (err) { /* diagram is optional */ }
   }
 
+  var pipeReady = false;
   function openChat() {
+    try { openChatInner(); } catch (err) {
+      try { console.error(err); } catch (e) { /* ignore */ }
+      chat.hidden = false;
+      content.hidden = true;
+    }
+  }
+  function openChatInner() {
+    if (!pipeReady) {
+      pipeReady = true;
+      try { window.DishaaPipeline.init(document.getElementById("diagram")); } catch (err) { /* the chat still works without the diagram */ }
+    }
     content.hidden = true;
     back.hidden = true;
     chat.hidden = false;
     if (window.DISHAA_SCENE) window.DISHAA_SCENE.setChat(true);
     setPipe(wide.matches);
-    window.DishaaPipeline.start();
+    try { window.DishaaPipeline.start(); } catch (err) { /* diagram is optional */ }
     if (!seeded) {
       seeded = true;
       say("Can I ask you a few questions about you?", "bot");
@@ -123,7 +134,7 @@
     chat.hidden = true;
     content.hidden = false;
     back.hidden = false;
-    window.DishaaPipeline.stop();
+    try { window.DishaaPipeline.stop(); } catch (err) { /* ignore */ }
     if (window.DISHAA_SCENE) window.DISHAA_SCENE.setChat(false);
   }
 
