@@ -5,9 +5,8 @@ import {
   CapsuleGeometry, ConeGeometry, MeshStandardMaterial, MeshBasicMaterial, HemisphereLight, DirectionalLight,
   Vector2, Vector3, Matrix4, Quaternion, CurvePath, CubicBezierCurve3, CatmullRomCurve3, CanvasTexture,
   SpriteMaterial, Sprite, Points, BufferGeometry, BufferAttribute, ShaderMaterial, Color, PlaneGeometry,
-  SRGBColorSpace, MathUtils, Box3, Euler, MeshPhysicalMaterial, PMREMGenerator, ACESFilmicToneMapping,
+  SRGBColorSpace, MathUtils, Box3, Euler, LineSegments, EdgesGeometry, LineBasicMaterial,
 } from "three";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 const stage = document.getElementById("stage");
@@ -35,13 +34,8 @@ function rng(seed) {
 const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" });
 renderer.outputColorSpace = SRGBColorSpace;
 renderer.setClearColor(0xffffff, 0);
-renderer.toneMapping = ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0;
 const scene = new Scene();
 scene.fog = new Fog(0xe6f2fc, 13, 46);
-const pmrem = new PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.7;
 const FOV = 32;
 const camera = new PerspectiveCamera(FOV, 3, 0.1, 100);
 camera.position.set(0, 0, 10);
@@ -160,20 +154,24 @@ function monochrome(hex) {
   return l;
 }
 function recolour(root) {
-  // Realistic airliner paint: white fuselage and wings, deep Airbus-blue tail and belly band, metallic engines, dark glossy glass.
   root.traverse((o) => {
     if (!o.isMesh) return;
     const list = Array.isArray(o.material) ? o.material : [o.material];
     const out = list.map((m) => {
       const c = m.color || { r: 0.5, g: 0.5, b: 0.5 };
       const l = monochrome(c);
-      if (l > 0.7) return new MeshPhysicalMaterial({ color: 0xf3f5f8, roughness: 0.26, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.1 }); // paint
-      if (l > 0.12 && c.g > c.r * 1.8) return new MeshPhysicalMaterial({ color: 0x0b3f94, roughness: 0.3, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.1 }); // livery blue
-      if (c.b > c.r * 1.4) return new MeshPhysicalMaterial({ color: 0x0b1620, roughness: 0.04, metalness: 0.6, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.6 }); // glass
-      if (l > 0.12) return new MeshStandardMaterial({ color: 0x9aa3ad, roughness: 0.28, metalness: 0.85 }); // engines, bare metal
-      return new MeshStandardMaterial({ color: 0x1b1d20, roughness: 0.6, metalness: 0.3 }); // tyres, dark parts
+      // Same bold layout as the black version, in colour: navy body, red tail and engines, pale windows, grey gear.
+      let g;
+      if (l > 0.75) g = 0x12305c; // fuselage paint
+      else if (c.b > c.r * 2.2 && l > 0.03) g = 0xff5a38; // livery colour (tail, belly, engines)
+      else if (l > 0.1) g = 0xeef3fa;
+      else g = 0x2a3b55;
+      return new MeshStandardMaterial({ color: g, roughness: 0.32, metalness: 0.3 });
     });
     o.material = Array.isArray(o.material) ? out : out[0];
+    // Panel lines: thin edges along creases keep the small plane detailed.
+    const edges = new LineSegments(new EdgesGeometry(o.geometry, 28), new LineBasicMaterial({ color: 0xa9c8f0, transparent: true, opacity: 0.5 }));
+    o.add(edges);
   });
 }
 function adoptModel(gltf) {
