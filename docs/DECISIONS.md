@@ -422,14 +422,14 @@ Each entry records what we chose, why, what else we considered, and what the cho
 
 ---
 
-## ADR-030: Sky-blue theme with white clouds and a navy-and-red plane (replaces the black-and-white look)
+## ADR-030: Sky-blue theme with white clouds and a white plane with a blue tail (replaces the black-and-white look)
 
-**Decision (accepted 2026-12-05, founder):** The app theme is a real blue sky with soft white clouds. Text, buttons and the pipeline diagram use navy and blue. The plane keeps the airliner model and bold layout of the black version, in colour: navy body, orange-red tail, belly and engines, pale windows, grey landing gear, and thin panel lines. It carries no airline name. This reverses the earlier rule that the whole interface is strictly black, white and grey. The black-and-white version is kept as a concept on the branch `concept/mono-black-white`.
+**Decision (accepted 2026-12-05, founder):** The app theme is a real blue sky with soft white clouds. Text, buttons and the pipeline diagram use navy and blue. The plane is the same airliner model in a white-and-blue livery: white body, royal-blue tail and lower rear fuselage, light-grey engines and gear, dark windows. It carries no airline name and does not copy any airline's livery. This reverses the earlier rule that the whole interface is strictly black, white and grey. The black-and-white version is kept as a concept on the branch `concept/mono-black-white`.
 
-**Why:** Founder preference after seeing both. The blue sky reads as "flying" and keeps the clouds that were already part of the design. The founder liked the dark plane's bold shape from the earlier version, so we kept it and added colour.
+**Why:** Founder preference after seeing the options. The blue sky reads as "flying" and keeps the clouds that were already part of the design. The founder asked for a white plane with a blue tail (final, 2026-12-05).
 
 **Alternatives tried and rejected:**
-- *White plane with a blue tail (the model's own livery):* too washed out against the clouds.
+- *Navy-and-red plane (a coloured version of the dark plane):* tried and replaced by the white plane the founder asked for.
 - *Airbus A320 model with realistic white and blue paint, reflections and tone mapping:* more detailed, but the founder said it looks too white. Kept in git history (commit 963c4f3).
 
 **Trade-offs:** The plane is still a low-polygon model and does not look like a photograph up close. The model licence is still unverified (see docs/DEFERRED.md). Colours were checked on desktop only; phone legibility of navy text on the sky gradient is not yet checked.

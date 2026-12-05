@@ -382,7 +382,7 @@ Status: **UI draft, not wired to a backend.** Decisions that shaped it are ADR-0
 
 ### 12.3 Theme (ADR-030)
 
-Blue sky gradient, soft white clouds, navy text and borders, blue accent. The plane keeps the bold dark layout in colour: navy body, orange-red tail, belly and engines. No airline name. The black-and-white version is the concept branch `concept/mono-black-white`.
+Blue sky gradient, soft white clouds, navy text and borders, blue accent. The plane is white with a royal-blue tail and lower rear fuselage. No airline name and no copied livery. The black-and-white version is the concept branch `concept/mono-black-white`.
 
 ### 12.4 Open items
 
