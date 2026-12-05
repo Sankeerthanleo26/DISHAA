@@ -1,4 +1,4 @@
-// DISHAA landing scene: a procedural 3D plane and 3D clouds, strictly black, white and grey.
+// DISHAA landing scene: a procedural 3D plane and 3D clouds, sky blue, white and navy.
 // Built with three.js. No outside assets: every shape here is made from code.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Fog, Group, Mesh, Shape, ExtrudeGeometry, LatheGeometry,

@@ -422,6 +422,20 @@ Each entry records what we chose, why, what else we considered, and what the cho
 
 ---
 
+## ADR-030: Sky-blue theme with white clouds and a navy-and-red plane (replaces the black-and-white look)
+
+**Decision (accepted 2026-12-05, founder):** The app theme is a real blue sky with soft white clouds. Text, buttons and the pipeline diagram use navy and blue. The plane keeps the airliner model and bold layout of the black version, in colour: navy body, orange-red tail, belly and engines, pale windows, grey landing gear, and thin panel lines. It carries no airline name. This reverses the earlier rule that the whole interface is strictly black, white and grey. The black-and-white version is kept as a concept on the branch `concept/mono-black-white`.
+
+**Why:** Founder preference after seeing both. The blue sky reads as "flying" and keeps the clouds that were already part of the design. The founder liked the dark plane's bold shape from the earlier version, so we kept it and added colour.
+
+**Alternatives tried and rejected:**
+- *White plane with a blue tail (the model's own livery):* too washed out against the clouds.
+- *Airbus A320 model with realistic white and blue paint, reflections and tone mapping:* more detailed, but the founder said it looks too white. Kept in git history (commit 963c4f3).
+
+**Trade-offs:** The plane is still a low-polygon model and does not look like a photograph up close. The model licence is still unverified (see docs/DEFERRED.md). Colours were checked on desktop only; phone legibility of navy text on the sky gradient is not yet checked.
+
+---
+
 ## Plan for 2026-12-04: next steps (proposed, not yet approved)
 
 Written 2026-12-03 at the founder's request. This is a plan, not a decision. Nothing here starts until the founder approves it (the Plan gate), and each track below becomes ADRs as choices are made. The founder wants to build every track deeply, so each one lists design work, build work, tests and what "done" means.
