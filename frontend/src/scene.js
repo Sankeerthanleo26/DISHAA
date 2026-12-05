@@ -160,17 +160,17 @@ function recolour(root) {
     const out = list.map((m) => {
       const c = m.color || { r: 0.5, g: 0.5, b: 0.5 };
       const l = monochrome(c);
-      // Same bold layout as the black version, in colour: navy body, red tail and engines, pale windows, grey gear.
-      let g;
-      if (l > 0.75) g = 0x12305c; // fuselage paint
-      else if (c.b > c.r * 2.2 && l > 0.03) g = 0xff5a38; // livery colour (tail, belly, engines)
-      else if (l > 0.1) g = 0xeef3fa;
-      else g = 0x2a3b55;
-      return new MeshStandardMaterial({ color: g, roughness: 0.32, metalness: 0.3 });
+      // Airliner paint: white body, royal-blue tail and lower rear fuselage, light-grey engines and gear, dark windows.
+      let g, rough = 0.34, met = 0.08;
+      if (l > 0.75) g = 0xffffff; // fuselage paint
+      else if (c.b > c.r * 2.2 && l > 0.03) g = 0x2f73e6; // livery blue (tail, belly, engines)
+      else if (l > 0.1) g = 0xe4eaf1; // light grey parts
+      else { g = 0x24344a; rough = 0.2; met = 0.2; } // windows, dark parts
+      return new MeshStandardMaterial({ color: g, roughness: rough, metalness: met, emissive: g === 0xffffff ? 0xe6edf7 : (g === 0xe4eaf1 ? 0x8a94a3 : 0x000000), emissiveIntensity: 0.55 });
     });
     o.material = Array.isArray(o.material) ? out : out[0];
     // Panel lines: thin edges along creases keep the small plane detailed.
-    const edges = new LineSegments(new EdgesGeometry(o.geometry, 28), new LineBasicMaterial({ color: 0xa9c8f0, transparent: true, opacity: 0.5 }));
+    const edges = new LineSegments(new EdgesGeometry(o.geometry, 28), new LineBasicMaterial({ color: 0x5f7fa8, transparent: true, opacity: 0.35 }));
     o.add(edges);
   });
 }
