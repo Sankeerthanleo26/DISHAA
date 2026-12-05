@@ -361,7 +361,38 @@ Recommendation: A now. Add B once the log lines and metrics exist, because the d
 - Decide whether and when to add Langfuse (option C): Cloud Hobby or self-hosted, and what it sees (R19). Revisit once the first answers exist.
 - Decide what the "answer was wrong" report flow looks like for users. With raw text logged, real questions can seed new eval cases once reviewed.
 
-## 12. Sources checked (Nov 21, 2026)
+## 12. Frontend design (UI draft, 2026-12-05)
+
+Status: **UI draft, not wired to a backend.** Decisions that shaped it are ADR-029 (sign-in) and ADR-030 (theme). Code is in `frontend/`.
+
+### 12.1 Screens
+
+1. **Landing:** DISHAA title, one line of description, a Get started button, three small tiles (Explore, Copyright, Support) and a disclaimer pinned to the bottom ("DISHAA is AI and can make mistakes"). A 3D airliner flies across a full-page sky of 3D clouds.
+2. **Sign-in:** after Get started, two options only: email or Google (ADR-029). A back arrow returns to the landing page. The handlers are stubs.
+3. **Chat:** a back arrow, the DISHAA title with a small plane, "Primary questions" (a Yes/No intake: Yes asks three questions; No means DISHAA answers general questions), and the query bar (attachments, text, voice, send). Attachments and voice are placeholders.
+4. **Model pipeline panel:** a closable, horizontal diagram beside the chat that shows how DISHAA builds its knowledge base and answers a question: sources, chunks, embeddings, pgvector, freshness job; then query, embed, search, model, output, evals. It animates a typed sentence turning into numbers and highlights retrieved chunks. **All numbers in it are illustrative**; hosted models do not expose attention weights. On phones it is a bottom sheet that is closed by default.
+
+### 12.2 Technical choices
+
+- Plain HTML, CSS and JavaScript with no framework. The 3D scene is three.js bundled by esbuild into one file (`npm run build:scene`).
+- If WebGL is unavailable or the scene fails to load, an SVG hero is shown instead. With reduced-motion preferences set, the scene renders one still frame.
+- The plane is a glTF model (b738.glb, CC0 label unverified) recoloured in code. Flight path, turbulence tilt and wingtip streaks are procedural. In the chat screen the plane fades out and the clouds stay.
+- The chat opens inside a try/catch with the pipeline created lazily, so a diagram error cannot block sign-in.
+- Capture for demos: Playwright with a controlled clock and ffmpeg (see the LinkedIn clip).
+
+### 12.3 Theme (ADR-030)
+
+Blue sky gradient, soft white clouds, navy text and borders, blue accent. The plane keeps the bold dark layout in colour: navy body, orange-red tail, belly and engines. No airline name. The black-and-white version is the concept branch `concept/mono-black-white`.
+
+### 12.4 Open items
+
+- Check sign-in, chat and a portrait phone in the sky theme (contrast of navy text on the gradient).
+- Page weight: about 600 KB of three.js plus the model. Compress the model and serve with Brotli before launch (docs/DEFERRED.md).
+- Hosting (S3 and CloudFront is the likely choice, not yet a decision), auth service, real answers, chat history.
+- Test on real phones and GPUs; so far it has only been tested with a software renderer.
+- Verify the plane model licence.
+
+## 13. Sources checked (Nov 21, 2026)
 
 - Titan Text Embeddings: https://docs.aws.amazon.com/bedrock/latest/userguide/titan-embedding-models.html
 - Titan V2 dimensions: https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-titan-embed-text.html
