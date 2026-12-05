@@ -21,11 +21,12 @@
   function rnd(seed) { var s = seed >>> 0; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
   function later(fn, ms) { var t = setTimeout(fn, ms); timers.push(t); return t; }
   function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+  function shade(w) { var a = [233, 242, 252], b = [23, 105, 209]; return 'rgb(' + a.map(function (x, i) { return Math.round(x + (b[i] - x) * w); }).join(',') + ')'; }
   function fmt(v) { return (v < 0 ? "−" : "") + Math.abs(v).toFixed(2); }
 
   function build() {
     var h = '<svg viewBox="0 0 1000 575" role="img" aria-label="How DISHAA answers: official sources are split into chunks, turned into number vectors and stored in a pgvector database. Your question is turned into numbers, matched against the database, and a language model writes a cited answer that is checked by evals.">' +
-      '<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#000"/></marker></defs>' +
+      '<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#0b2a4a"/></marker></defs>' +
       '<text class="lane" x="20" y="30">BEFORE YOU ASK · BUILD THE KNOWLEDGE BASE</text>' +
       '<text class="lane" x="20" y="312">WHEN YOU ASK · ANSWER WITH CITATIONS</text>';
     function box(id, x, y, w, hgt, title, sub, dashed) {
@@ -44,10 +45,10 @@
     h += arrow("aA1", "M160 150H186") + arrow("aA2", "M328 150H354") + arrow("aA3", "M496 150H522");
     // sources: three document cards
     [["USCIS", 114], ["ICE", 152], ["University", 190]].forEach(function (s) {
-      h += '<rect x="36" y="' + s[1] + '" width="108" height="30" rx="6" fill="#fff" stroke="#000" stroke-width="1.2"/><text class="sm" x="46" y="' + (s[1] + 20) + '">' + s[0] + '</text><path d="M118 ' + (s[1] + 10) + 'h18M118 ' + (s[1] + 18) + 'h12" stroke="#000" stroke-width="1.2"/>';
+      h += '<rect x="36" y="' + s[1] + '" width="108" height="30" rx="6" fill="#fff" stroke="#0b2a4a" stroke-width="1.2"/><text class="sm" x="46" y="' + (s[1] + 20) + '">' + s[0] + '</text><path d="M118 ' + (s[1] + 10) + 'h18M118 ' + (s[1] + 18) + 'h12" stroke="#0b2a4a" stroke-width="1.2"/>';
     });
     // chunks: a page cut into four chunks, one highlighted at a time
-    h += '<rect x="206" y="112" width="104" height="128" rx="6" fill="#fff" stroke="#000" stroke-width="1.2"/>';
+    h += '<rect x="206" y="112" width="104" height="128" rx="6" fill="#fff" stroke="#0b2a4a" stroke-width="1.2"/>';
     for (var i = 0; i < 4; i++) {
       h += '<g class="chunk" id="ch' + i + '"><rect x="214" y="' + (120 + i * 29) + '" width="88" height="23" rx="4"/><path d="M222 ' + (128 + i * 29) + 'h58M222 ' + (134 + i * 29) + 'h40"/></g>';
     }
@@ -55,22 +56,22 @@
     for (var r = 0; r < 7; r++) {
       h += '<text class="num" id="en' + r + '" x="372" y="' + (126 + r * 15.5) + '">0.00</text><rect class="bar" id="eb' + r + '" x="420" y="' + (118 + r * 15.5) + '" width="10" height="8" rx="2"/>';
     }
-    h += '<text class="sm" x="372" y="238" fill="#6b6b6b">1,024 numbers</text>';
+    h += '<text class="sm" x="372" y="238" fill="#4f6b8a">1,024 numbers</text>';
     // pgvector: a cylinder full of points
-    h += '<path d="M539 122V228C539 238 566 244 594 244S649 238 649 228V122" fill="#fff" stroke="#000" stroke-width="1.5"/><ellipse cx="594" cy="122" rx="55" ry="12" fill="#fff" stroke="#000" stroke-width="1.5"/>';
+    h += '<path d="M539 122V228C539 238 566 244 594 244S649 238 649 228V122" fill="#fff" stroke="#0b2a4a" stroke-width="1.5"/><ellipse cx="594" cy="122" rx="55" ry="12" fill="#fff" stroke="#0b2a4a" stroke-width="1.5"/>';
     var rr = rnd(42);
     for (var d = 0; d < 28; d++) {
       h += '<circle class="pt" id="pt' + d + '" cx="' + (552 + rr() * 84).toFixed(1) + '" cy="' + (132 + rr() * 96).toFixed(1) + '" r="2.6"/>';
     }
-    h += '<text class="sm" x="544" y="262" fill="#6b6b6b" style="display:none">points</text>';
+    h += '<text class="sm" x="544" y="262" fill="#4f6b8a" style="display:none">points</text>';
     // freshness note
-    h += '<rect x="692" y="50" width="308" height="200" rx="12" fill="none" stroke="#000" stroke-width="1.2" stroke-dasharray="3 5" opacity="0.7"/>' +
+    h += '<rect x="692" y="50" width="308" height="200" rx="12" fill="none" stroke="#0b2a4a" stroke-width="1.2" stroke-dasharray="3 5" opacity="0.7"/>' +
       '<text class="bt" x="708" y="76">Freshness job</text>' +
       '<text class="bs" x="708" y="100">re-fetch each source on a schedule</text>' +
       '<text class="bs" x="708" y="120">spot a changed page (content hash)</text>' +
       '<text class="bs" x="708" y="140">human review, then re-embed</text>' +
       '<text class="bs" x="708" y="160">run the evals before it goes live</text>' +
-      '<g transform="translate(92,0)"><path d="M860 200a26 26 0 1 1 8 -19" fill="none" stroke="#000" stroke-width="1.5"/><path d="M872 172l-4 9 -9 -3" fill="none" stroke="#000" stroke-width="1.5"/></g>';
+      '<g transform="translate(92,0)"><path d="M860 200a26 26 0 1 1 8 -19" fill="none" stroke="#0b2a4a" stroke-width="1.5"/><path d="M872 172l-4 9 -9 -3" fill="none" stroke="#0b2a4a" stroke-width="1.5"/></g>';
 
     // ----- lane B: answering -----
     var BY = 330, BH = 210, bx = [20, 188, 356, 524, 692, 860];
@@ -98,12 +99,12 @@
     for (var s = 0; s < 3; s++) {
       h += '<g class="res" id="rs' + s + '"><rect x="366" y="' + (394 + s * 42) + '" width="120" height="36" rx="6"/><text class="sm" x="374" y="' + (410 + s * 42) + '">' + names[s] + '</text><text class="num" id="rsn' + s + '" x="374" y="' + (424 + s * 42) + '"></text></g>';
     }
-    h += '<text class="sm" x="368" y="526" fill="#6b6b6b">top 3 by similarity</text>';
+    h += '<text class="sm" x="368" y="526" fill="#4f6b8a">top 3 by similarity</text>';
     // attention-style matrix
     for (var m = 0; m < 36; m++) {
       h += '<rect class="cell" id="mc' + m + '" x="' + (546 + (m % 6) * 16.5) + '" y="' + (400 + Math.floor(m / 6) * 16.5) + '" width="14" height="14" rx="2"/>';
     }
-    h += '<text class="sm" x="530" y="516" fill="#6b6b6b">reads 3 chunks</text>';
+    h += '<text class="sm" x="530" y="516" fill="#4f6b8a">reads 3 chunks</text>';
     // output lines
     var ow = [100, 108, 96, 70];
     for (var o = 0; o < 4; o++) h += '<rect class="ol" id="ol' + o + '" x="704" y="' + (402 + o * 20) + '" width="0" height="9" rx="4" data-w="' + ow[o] + '"/>';
@@ -224,7 +225,7 @@
     if (i >= 3) { for (var s2 = 0; s2 < 3; s2++) { $("rs" + s2).classList.add("show"); $("rsn" + s2).textContent = (0.93 - s2 * 0.06).toFixed(2) + " match"; } }
     if (i === 3) {
       var tick = function () {
-        for (var m = 0; m < 36; m++) { var g = Math.floor(245 - Math.random() * Math.random() * 235); $("mc" + m).style.fill = "rgb(" + g + "," + g + "," + g + ")"; }
+        for (var m = 0; m < 36; m++) { $("mc" + m).style.fill = shade(Math.random() * Math.random()); }
       };
       tick();
       if (!instant) { var n2 = 0; var loop = function () { tick(); if (++n2 < dur("step") / 180) later(loop, 180); }; later(loop, 180); }
@@ -269,7 +270,7 @@
     var vec = randVec(seed, 4);
     for (var v = 0; v < 4; v++) { $("vn" + v).textContent = fmt(vec[v]); $("vb" + v).setAttribute("width", 8 + Math.abs(vec[v]) * 44); }
     for (var s = 0; s < 3; s++) { $("rs" + s).classList.add("show"); $("rsn" + s).textContent = (0.93 - s * 0.06).toFixed(2) + " match"; }
-    for (var m = 0; m < 36; m++) { var gg = Math.floor(245 - Math.random() * Math.random() * 235); $("mc" + m).style.fill = "rgb(" + gg + "," + gg + "," + gg + ")"; }
+    for (var m = 0; m < 36; m++) { $("mc" + m).style.fill = shade(Math.random() * Math.random()); }
     for (var o = 0; o < 4; o++) $("ol" + o).setAttribute("width", $("ol" + o).getAttribute("data-w"));
     $("ct0").classList.add("show"); $("ct1").classList.add("show");
     for (var e = 0; e < 3; e++) $("ck" + e).classList.add("show");

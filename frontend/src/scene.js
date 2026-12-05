@@ -35,16 +35,16 @@ const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, power
 renderer.outputColorSpace = SRGBColorSpace;
 renderer.setClearColor(0xffffff, 0);
 const scene = new Scene();
-scene.fog = new Fog(0xffffff, 13, 46);
+scene.fog = new Fog(0xe6f2fc, 13, 46);
 const FOV = 32;
 const camera = new PerspectiveCamera(FOV, 3, 0.1, 100);
 camera.position.set(0, 0, 10);
 
-scene.add(new HemisphereLight(0xffffff, 0x8c8c8c, 1.25));
-const key = new DirectionalLight(0xffffff, 2.6);
+scene.add(new HemisphereLight(0xffffff, 0x4f78b0, 0.85));
+const key = new DirectionalLight(0xfff6e6, 1.7);
 key.position.set(-4, 7, 6);
 scene.add(key);
-const rim = new DirectionalLight(0xdcdcdc, 1.0);
+const rim = new DirectionalLight(0xbfdcff, 1.0);
 rim.position.set(5, 2, -6);
 scene.add(rim);
 
@@ -61,8 +61,8 @@ function slab(points, depth, bevel) {
 
 function buildPlane() {
   const plane = new Group();
-  const body = new MeshStandardMaterial({ color: 0x141414, roughness: 0.32, metalness: 0.25 });
-  const trim = new MeshStandardMaterial({ color: 0x5a5a5a, roughness: 0.45, metalness: 0.2 });
+  const body = new MeshStandardMaterial({ color: 0xf2f4f7, roughness: 0.32, metalness: 0.15 });
+  const trim = new MeshStandardMaterial({ color: 0x275ca6, roughness: 0.45, metalness: 0.15 });
 
   // Fuselage: a smooth body of revolution, nose along +x.
   const profile = [
@@ -74,14 +74,14 @@ function buildPlane() {
   plane.add(new Mesh(fus, body));
 
   // Cockpit glass: a pale strip on the nose.
-  const glass = new Mesh(new CapsuleGeometry(0.075, 0.2, 4, 10), new MeshStandardMaterial({ color: 0xe8e8e8, roughness: 0.15, metalness: 0.1 }));
+  const glass = new Mesh(new CapsuleGeometry(0.075, 0.2, 4, 10), new MeshStandardMaterial({ color: 0x233747, roughness: 0.15, metalness: 0.1 }));
   glass.rotation.z = Math.PI / 2;
   glass.position.set(0.95, 0.13, 0);
   glass.scale.set(1, 0.8, 1.25);
   plane.add(glass);
 
   // Row of cabin windows, one each side.
-  const wnd = new MeshStandardMaterial({ color: 0xdadada, roughness: 0.2 });
+  const wnd = new MeshStandardMaterial({ color: 0x233747, roughness: 0.2 });
   for (let i = 0; i < 9; i++) {
     for (const side of [-1, 1]) {
       const w = new Mesh(new CapsuleGeometry(0.018, 0.03, 2, 6), wnd);
@@ -126,8 +126,8 @@ function buildPlane() {
 
   // Exhaust flame at the tail, hidden after landing.
   const flame = new Group();
-  const outer = new Mesh(new ConeGeometry(0.075, 0.55, 14), new MeshBasicMaterial({ color: 0x8a8a8a, transparent: true, opacity: 0.85 }));
-  const inner = new Mesh(new ConeGeometry(0.04, 0.34, 12), new MeshBasicMaterial({ color: 0x1a1a1a }));
+  const outer = new Mesh(new ConeGeometry(0.075, 0.55, 14), new MeshBasicMaterial({ color: 0xffd7a0, transparent: true, opacity: 0.8 }));
+  const inner = new Mesh(new ConeGeometry(0.04, 0.34, 12), new MeshBasicMaterial({ color: 0xffffff }));
   for (const c of [outer, inner]) {
     c.rotation.z = Math.PI / 2; // apex points toward -x
     c.position.x = -0.28;
@@ -154,22 +154,22 @@ function monochrome(hex) {
   return l;
 }
 function recolour(root) {
+  // The model's own livery is kept: white fuselage, blue tail and stripe, dark windows, grey engines and gear.
+  // Only the surface finish is tuned so it reads well against the blue sky.
   root.traverse((o) => {
     if (!o.isMesh) return;
     const list = Array.isArray(o.material) ? o.material : [o.material];
-    const out = list.map((m) => {
-      const l = monochrome(m.color || 0x808080);
-      // light paint becomes black; dark parts (windows, gear) become light grey so they read against the black body; mid greys stay mid.
-      let g;
-      if (l > 0.75) g = 0x161616;
-      else if (l > 0.3) g = 0x6a6a6a;
-      else if (l > 0.1) g = 0xd2d2d2;
-      else g = 0x2e2e2e;
-      return new MeshStandardMaterial({ color: g, roughness: 0.32, metalness: 0.3 });
+    list.forEach((m) => {
+      if (m.color) {
+        const l = monochrome(m.color);
+        if (l > 0.7) m.color.set(0xf4f6f9);
+      }
+      m.roughness = 0.38;
+      m.metalness = 0.12;
+      m.needsUpdate = true;
     });
-    o.material = Array.isArray(o.material) ? out : out[0];
     // Panel lines: thin edges along creases give the small plane more visible detail.
-    const edges = new LineSegments(new EdgesGeometry(o.geometry, 28), new LineBasicMaterial({ color: 0x8c8c8c, transparent: true, opacity: 0.5 }));
+    const edges = new LineSegments(new EdgesGeometry(o.geometry, 28), new LineBasicMaterial({ color: 0x1d3552, transparent: true, opacity: 0.28 }));
     o.add(edges);
   });
 }
@@ -308,7 +308,7 @@ const trailMat = new ShaderMaterial({
     "  float d = length(gl_PointCoord - vec2(0.5));",
     "  float a = vA * smoothstep(0.5, 0.15, d);",
     "  if (a < 0.003) discard;",
-    "  gl_FragColor = vec4(vec3(0.34), a);",
+    "  gl_FragColor = vec4(vec3(1.0), a);",
     "}",
   ].join("\n"),
 });
@@ -362,7 +362,7 @@ function makeCloud(seed, x, y, z, scale, tone, alpha) {
     base.position.set(px, py, pz);
     base.scale.set(s, s * 0.85, 1);
     g.add(base);
-    const hi = new Sprite(new SpriteMaterial({ map: puffTex, color: new Color(Math.min(0xf4f4f4, tone + 0x303030)), transparent: true, opacity: alpha * 0.9, depthWrite: false }));
+    const hi = new Sprite(new SpriteMaterial({ map: puffTex, color: new Color(0xffffff), transparent: true, opacity: alpha * 0.9, depthWrite: false }));
     hi.position.set(px - 0.12 * s, py + 0.16 * s, pz + 0.05);
     hi.scale.set(s * 0.62, s * 0.5, 1);
     g.add(hi);
@@ -377,12 +377,12 @@ function populateClouds() {
   const aspect = Math.max(0.5, stage.clientWidth / Math.max(1, stage.clientHeight));
   const r = rng(2026);
   const layers = [
-    { z: -26, n: 8, scale: 4.2, tone: 0xa0a0a0, alpha: 0.132 },
-    { z: -19, n: 8, scale: 3.4, tone: 0x969696, alpha: 0.138 },
-    { z: -13, n: 8, scale: 2.7, tone: 0x8a8a8a, alpha: 0.143 },
-    { z: -8, n: 6, scale: 2.1, tone: 0x808080, alpha: 0.143 },
-    { z: -4, n: 4, scale: 1.6, tone: 0x777777, alpha: 0.132 },
-    { z: 3, n: 3, scale: 1.5, tone: 0x707070, alpha: 0.039 },
+    { z: -26, n: 8, scale: 4.2, tone: 0xe4eef9, alpha: 0.14 },
+    { z: -19, n: 8, scale: 3.4, tone: 0xdbe7f5, alpha: 0.15 },
+    { z: -13, n: 8, scale: 2.7, tone: 0xd0dff0, alpha: 0.16 },
+    { z: -8, n: 6, scale: 2.1, tone: 0xc6d8ec, alpha: 0.16 },
+    { z: -4, n: 4, scale: 1.6, tone: 0xbcd0e7, alpha: 0.14 },
+    { z: 3, n: 3, scale: 1.5, tone: 0xffffff, alpha: 0.015 },
   ];
   let seed = 100;
   for (const L of layers) {
