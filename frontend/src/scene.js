@@ -154,22 +154,23 @@ function monochrome(hex) {
   return l;
 }
 function recolour(root) {
-  // The model's own livery is kept: white fuselage, blue tail and stripe, dark windows, grey engines and gear.
-  // Only the surface finish is tuned so it reads well against the blue sky.
   root.traverse((o) => {
     if (!o.isMesh) return;
     const list = Array.isArray(o.material) ? o.material : [o.material];
-    list.forEach((m) => {
-      if (m.color) {
-        const l = monochrome(m.color);
-        if (l > 0.7) m.color.set(0xf4f6f9);
-      }
-      m.roughness = 0.38;
-      m.metalness = 0.12;
-      m.needsUpdate = true;
+    const out = list.map((m) => {
+      const c = m.color || { r: 0.5, g: 0.5, b: 0.5 };
+      const l = monochrome(c);
+      // Same bold layout as the black version, in colour: navy body, red tail and engines, pale windows, grey gear.
+      let g;
+      if (l > 0.75) g = 0x12305c; // fuselage paint
+      else if (c.b > c.r * 2.2 && l > 0.03) g = 0xff5a38; // livery colour (tail, belly, engines)
+      else if (l > 0.1) g = 0xeef3fa;
+      else g = 0x2a3b55;
+      return new MeshStandardMaterial({ color: g, roughness: 0.32, metalness: 0.3 });
     });
-    // Panel lines: thin edges along creases give the small plane more visible detail.
-    const edges = new LineSegments(new EdgesGeometry(o.geometry, 28), new LineBasicMaterial({ color: 0x1d3552, transparent: true, opacity: 0.28 }));
+    o.material = Array.isArray(o.material) ? out : out[0];
+    // Panel lines: thin edges along creases keep the small plane detailed.
+    const edges = new LineSegments(new EdgesGeometry(o.geometry, 28), new LineBasicMaterial({ color: 0xa9c8f0, transparent: true, opacity: 0.5 }));
     o.add(edges);
   });
 }
