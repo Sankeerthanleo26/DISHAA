@@ -368,7 +368,7 @@ Status: **UI draft, not wired to a backend.** Decisions that shaped it are ADR-0
 ### 12.1 Screens
 
 1. **Landing:** DISHAA title, one line of description, a Get started button, three small tiles (Explore, Copyright, Support) and a disclaimer pinned to the bottom ("DISHAA is AI and can make mistakes"). A 3D airliner flies across a full-page sky of 3D clouds.
-2. **Sign-in:** after Get started, two options only: email or Google (ADR-029). A back arrow returns to the landing page. The handlers are stubs.
+2. **Sign-in:** after Get started, two options only: email or Google (ADR-029). A back arrow returns to the landing page. The handlers are stubs. Per ADR-031 this becomes a hand-off to Cognito's hosted sign-in page.
 3. **Chat:** a back arrow, the DISHAA title with a small plane, "Primary questions" (a Yes/No intake: Yes asks three questions; No means DISHAA answers general questions), and the query bar (attachments, text, voice, send). Attachments and voice are placeholders.
 4. **Model pipeline panel:** a closable, horizontal diagram beside the chat that shows how DISHAA builds its knowledge base and answers a question: sources, chunks, embeddings, pgvector, freshness job; then query, embed, search, model, output, evals. It animates a typed sentence turning into numbers and highlights retrieved chunks. **All numbers in it are illustrative**; hosted models do not expose attention weights. On phones it is a bottom sheet that is closed by default.
 
@@ -388,7 +388,7 @@ Blue sky gradient, soft white clouds, navy text and borders, blue accent. The pl
 
 - Check sign-in, chat and a portrait phone in the sky theme (contrast of navy text on the gradient).
 - Page weight: about 600 KB of three.js plus the model. Compress the model and serve with Brotli before launch (docs/DEFERRED.md).
-- Hosting (S3 and CloudFront is the likely choice, not yet a decision), auth service, real answers, chat history.
+- Hosting (S3 and CloudFront is the likely choice, not yet a decision), real answers, chat history. The auth service is settled (ADR-031).
 - Test on real phones and GPUs; so far it has only been tested with a software renderer.
 - Verify the plane model licence.
 

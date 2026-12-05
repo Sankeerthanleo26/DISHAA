@@ -410,8 +410,8 @@ Each entry records what we chose, why, what else we considered, and what the cho
 **Why:** Founder decision. Accounts give access control, a base for rate limits and abuse control, and a real product flow to show.
 
 **Not decided yet (see docs/DEFERRED.md):**
-- The auth service. Amazon Cognito is the obvious candidate on AWS (verify that it supports Google sign-in and email sign-in the way we need, and its price). Google's own sign-in button replaces the placeholder button, because Google requires its branding.
-- Whether email sign-in means a one-time code, a magic link or a password.
+- The auth service. **Settled by ADR-031 (Cognito with managed login).** Google sign-in happens on Cognito's hosted page, so our own Google button is not needed.
+- Whether email sign-in means a one-time code, a magic link or a password. **Settled by ADR-031: email and password through managed login for v0.1.**
 - Whether a logged question may be tied to an account. The founder said he will work out how to keep privacy, so this stays open and is tracked as a fix-later item.
 
 **Alternatives:**
@@ -433,6 +433,27 @@ Each entry records what we chose, why, what else we considered, and what the cho
 - *Airbus A320 model with realistic white and blue paint, reflections and tone mapping:* more detailed, but the founder said it looks too white. Kept in git history (commit 963c4f3).
 
 **Trade-offs:** The plane is still a low-polygon model and does not look like a photograph up close. The model licence is still unverified (see docs/DEFERRED.md). Colours were checked on desktop only; phone legibility of navy text on the sky gradient is not yet checked.
+
+---
+
+## ADR-031: Use Amazon Cognito with managed login for sign-in (email and Google)
+
+**Decision (accepted 2026-12-05, founder):** Sign-in uses an Amazon Cognito user pool on the **Essentials** tier with **managed login** (Cognito's hosted sign-in pages, styled with our colours). Google is added as a social identity provider. Email sign-in is **email and password** as managed login presents it. This settles the auth service question left open in ADR-029. The API checks the Cognito tokens before answering.
+
+**Why:** Cognito is in the same AWS account as everything else, so it can be defined in Terraform with the rest of the system (ADR-026). Essentials has a free tier of 10,000 monthly active users that does not expire (checked on the AWS pricing page, 2026-12-05). Google sign-in works through managed login. The managed pages handle password reset, verification and rate limits, so we do not build or secure those ourselves.
+
+**Alternatives:**
+- *Our own email-code form (passwordless) through the Cognito SDK, with Google through the hosted page:* keeps our design and avoids passwords, but means two sign-in paths, more code to build and secure, and managed login requires a password on its sign-up page anyway. Not chosen.
+- *Firebase Auth, Auth0, Clerk or Supabase Auth:* faster to start, but user emails sit with a third party outside the AWS account. Not chosen.
+- *Self-built accounts, Google-only sign-in or no accounts:* more work, fewer users, or a reversal of ADR-029.
+
+**Consequences:**
+- The sign-in screen on our site becomes a hand-off: Get started sends the user to the Cognito sign-in page and back to the chat. The current two-button screen (frontend/app.js stubs) is replaced or reduced to a single Continue button. Email and Google both appear on the hosted page.
+- Passwordless email codes and passkeys are possible later (Essentials supports them in managed login), but are not part of v0.1.
+- Cognito sends verification emails. Before launch, set up Amazon SES for sending (separate pricing, not yet checked).
+- The user's email lives in Cognito. Whether a logged question may be tied to an account is still open (docs/DEFERRED.md section 1) and still gates a public launch (R19).
+
+**Not decided yet:** the Cognito domain name and branding, the token lifetimes, whether to require email verification before the first question, and the SES setup.
 
 ---
 
